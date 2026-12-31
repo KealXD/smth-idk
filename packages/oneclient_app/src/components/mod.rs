@@ -91,7 +91,7 @@ pub use button::{
     Button, ButtonSize, ButtonVariant, copy_button, link_button, open_folder_button,
 };
 pub use charts::{BarChart, PieChart, ValueUnit, slice_color};
-pub use checkbox::checkbox_labeled;
+pub use checkbox::{checkbox_labeled, checkbox_with};
 pub(crate) use cluster_menu::open_menu_at;
 pub use cluster_menu::{ClusterContextMenu, ClusterMenuTarget};
 pub(crate) use cluster_menu::{InstanceOverviewButton, InstanceOverviewSurface};

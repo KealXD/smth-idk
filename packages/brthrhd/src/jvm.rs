@@ -26,11 +26,19 @@ impl Machine {
     }
 }
 
+/// Whether this argument is about the garbage collector
+pub(crate) fn is_collector_flag(arg: &str) -> bool {
+    let named = ["G1", "MaxGCPauseMillis", "Shenandoah", "ZGenerational", "ParallelGCThreads", "ConcGCThreads"];
+    picks_collector(arg) || named.iter().any(|part| arg.contains(part))
+}
+
+fn picks_collector(arg: &str) -> bool {
+    arg.starts_with("-XX:+Use") && arg.ends_with("GC")
+}
+
 fn picks_own_collector(args: &[String]) -> bool {
-    args.iter().any(|arg| {
-        (arg.starts_with("-XX:+Use") && arg.ends_with("GC"))
-            || ["G1", "MaxGCPauseMillis", "Shenandoah", "ZGenerational"].iter().any(|part| arg.contains(part))
-    })
+    let tunes = ["G1", "MaxGCPauseMillis", "Shenandoah", "ZGenerational"];
+    args.iter().any(|arg| picks_collector(arg) || tunes.iter().any(|part| arg.contains(part)))
 }
 
 /// What OneClient picks for the garbage collector, which these flags take the place of: two collectors stop Java

@@ -128,6 +128,7 @@ open = {version = "=5.4.4", features = ["shellexecute-on-windows"]}
 parking_lot = {version = "=0.12.5"}
 pulldown-cmark = {version = "=0.13.6", default-features = false}
 rand = {version = "=0.10.3"}
+rayon = {version = "=1.12.0"}
 regex = {version = "=1.13.1"}
 rfd = {version = "=0.17.2"}
 rust-embed = {version = "=8.12.0", features = ["include-exclude", "compression", "debug-embed"]}
@@ -169,6 +170,10 @@ image = {version = "=0.25.10", default-features = false, features = ["png", "jpe
 # packed debuginfo produces a LINKEDIT section that macOS 27's dyld refuses to
 # open. Build dependencies keep their symbols; the shipped binary is unaffected.
 # Screenshot thumbnails and gallery tiles decode in these, too slow unoptimized
+# draws its characters on the processor
+[profile.dev.package.brthrhd]
+opt-level = 2
+
 [profile.dev.package.image]
 opt-level = 3
 

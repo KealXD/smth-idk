@@ -42,7 +42,8 @@ pub fn loaded_image(
     query: &UseQuery<CachedImageQuery>,
 ) -> Option<(String, Bytes)> {
     let url = url?;
-    let bytes = super::state::settled_or_loading(query)?;
+    // a picture that isn't there can come as an empty one
+    let bytes = super::state::settled_or_loading(query).filter(|bytes| !bytes.is_empty())?;
     Some((format!("{url}#{}", bytes.len()), bytes))
 }
 

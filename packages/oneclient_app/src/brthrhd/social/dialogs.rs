@@ -4,13 +4,13 @@ use oneclient_core::clusters::Cluster;
 use super::panel::{Inviting, inviting};
 use super::people::Face;
 use super::{Target, doing, use_social};
+use crate::brthrhd::dialog::dialog;
 use crate::components::{
-    Button, Dropdown, Icon, IconType, OVERLAY_BASE_LEVEL, OverlayPopup, ScrollArea, TextInput, toggle,
+    Button, Dropdown, Icon, IconType, ScrollArea, TextInput, toggle,
 };
 use crate::hooks::{use_dispatch, use_settings_snapshot};
 use crate::i18n::{t, tf};
 use crate::theme::{colors, rounded, text_size};
-use crate::ui::border_all_color;
 use crate::view::app::ClusterPickerModal;
 
 /// Which instance to play with, where it should go, and whether the party comes along
@@ -224,85 +224,31 @@ impl Component for InviteDialog {
         let rows: Vec<Element> = rows.collect();
         let none = rows.is_empty();
 
-        OverlayPopup::new()
-            .overlay_level(OVERLAY_BASE_LEVEL + 2)
-            .on_close(move |()| open.set(false))
-            .child(
-                rect()
-                    .width(Size::window_percent(100.))
-                    .height(Size::window_percent(100.))
-                    .center()
-                    .on_press(move |e: Event<PressEventData>| {
-                        e.stop_propagation();
-                        open.set(false);
-                    })
-                    .child(
-                        crate::theme::glass::popup_panel(rect(), 16., colors::page())
-                            .vertical()
-                            .width(Size::px(420.))
-                            .max_width(Size::window_percent(95.))
-                            .padding(Gaps::new_all(18.))
-                            .spacing(12.)
-                            .border(border_all_color(1., colors::component_border()))
-                            .a11y_focusable(false)
-                            .on_press(|e: Event<PressEventData>| e.stop_propagation())
-                            .child(
-                                rect()
-                                    .horizontal()
-                                    .width(Size::fill())
-                                    .content(Content::Flex)
-                                    .cross_align(Alignment::Center)
-                                    .child(
-                                        rect()
-                                            .vertical()
-                                            .width(Size::flex(1.))
-                                            .child(
-                                                label()
-                                                    .text(t("brthrhd.social.invite.title"))
-                                                    .font_size(text_size(16.))
-                                                    .font_weight(FontWeight::SEMI_BOLD)
-                                                    .color(colors::fg_primary()),
-                                            )
-                                            .child(
-                                                label()
-                                                    .text(t("brthrhd.social.invite.expire"))
-                                                    .font_size(text_size(12.))
-                                                    .color(colors::fg_secondary()),
-                                            ),
-                                    )
-                                    .child(
-                                        Button::new()
-                                            .ghost()
-                                            .icon()
-                                            .alt(t("oneclient.common.close"))
-                                            .on_press(move |_| open.set(false))
-                                            .child(Icon::new(IconType::XClose).size(16.).color(colors::fg_secondary())),
-                                    ),
-                            )
-                            .child(
-                                TextInput::new(query)
-                                    .placeholder(t("brthrhd.social.invite.search"))
-                                    .search()
-                                    .compact()
-                                    .width(Size::fill()),
-                            )
-                            .child(if none {
-                                let (title, body) = if view.friends.list.is_empty() {
-                                    ("brthrhd.social.no_friends.title", "brthrhd.social.no_friends.body")
-                                } else {
-                                    ("brthrhd.social.invite.nobody", "brthrhd.social.invite.nobody.body")
-                                };
-                                super::panel::empty(t(title), t(body)).into_element()
-                            } else {
-                                ScrollArea::new()
-                                    .width(Size::fill())
-                                    .height(Size::px(320.))
-                                    .spacing(6.)
-                                    .children(rows)
-                                    .into_element()
-                            }),
-                    ),
-            )
-            .into_element()
+        let list = if none {
+            let (title, body) = if view.friends.list.is_empty() {
+                ("brthrhd.social.no_friends.title", "brthrhd.social.no_friends.body")
+            } else {
+                ("brthrhd.social.invite.nobody", "brthrhd.social.invite.nobody.body")
+            };
+            super::panel::empty(t(title), t(body)).into_element()
+        } else {
+            ScrollArea::new().width(Size::fill()).height(Size::px(320.)).spacing(6.).children(rows).into_element()
+        };
+        dialog(
+            420.,
+            t("brthrhd.social.invite.title"),
+            Some(t("brthrhd.social.invite.expire").to_owned()),
+            move |()| open.set(false),
+            [
+                TextInput::new(query)
+                    .placeholder(t("brthrhd.social.invite.search"))
+                    .search()
+                    .compact()
+                    .width(Size::fill())
+                    .into_element(),
+                list,
+            ],
+        )
+        .into_element()
     }
 }

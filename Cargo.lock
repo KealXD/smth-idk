@@ -1101,6 +1101,7 @@ dependencies = [
  "parking_lot",
  "polyio",
  "rand 0.10.3",
+ "rayon",
  "regex",
  "reqwest 0.13.5",
  "reqwest-websocket",

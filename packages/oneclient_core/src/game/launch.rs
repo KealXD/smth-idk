@@ -644,7 +644,10 @@ async fn start(
         profile
             .mem_max
             .unwrap_or_else(oneclient_common::default_mem_max),
-        &brthrhd.performance,
+        &brthrhd::settings::Performance {
+            optimized_flags: brthrhd.performance.tunes(cluster_id),
+            ..brthrhd.performance.clone()
+        },
         brthrhd::jvm::Machine::this(java.major),
     );
     // the game only talks to Mojang unless it's told otherwise

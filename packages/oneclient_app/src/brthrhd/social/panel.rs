@@ -6,7 +6,7 @@ use freya::router::RouterContext;
 
 use super::chat::{Conversation, PartyChat};
 use super::people::Face;
-use super::{Social, Tab, Target, doing, use_social};
+use super::{Social, Tab, doing, use_social};
 use crate::Route;
 use crate::components::{
     Button, ContextMenu, Icon, IconType, Pressable, ScrollArea, TabBar, TabItem, TextInput, popup_surface,
@@ -84,6 +84,8 @@ impl Component for SocialButton {
         let docked = *social.docked.read();
         crate::components::navbar_button(self.ink)
             .tooltip(t("brthrhd.social.title"))
+            // the count hangs over the edge
+            .overflow(Overflow::None)
             .on_press(move |_| {
                 let Social { mut open, .. } = social;
                 let now = *open.peek();
@@ -311,8 +313,8 @@ fn tabs(social: Social, view: &View, current: Tab) -> Element {
     }
     rect()
         .width(Size::fill())
-        .padding(Gaps::new(0., 12., 8., 12.))
-        .child(TabBar::new().width(Size::fill()).font_size(12.5).tabs([
+        .padding(Gaps::new(0., 12., 8., 16.))
+        .child(TabBar::new().width(Size::fill()).height(Size::px(30.)).font_size(12.5).tabs([
             party_item,
             TabItem::new(t("brthrhd.social.tab.friends"), current == Tab::Friends)
                 .count_text(friends)
@@ -728,7 +730,7 @@ impl Component for FriendsTab {
                     .content(Content::Flex)
                     .cross_align(Alignment::Center)
                     .spacing(8.)
-                    .padding(Gaps::new(0., 12., 8., 12.))
+                    .padding(Gaps::new(0., 12., 8., 16.))
                     .child(
                         TextInput::new(name)
                             .placeholder(t("brthrhd.social.add.placeholder"))

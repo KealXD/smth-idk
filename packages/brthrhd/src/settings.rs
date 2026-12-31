@@ -129,11 +129,22 @@ pub struct Performance {
     pub pre_touch: bool,
     /// Run the game above normal priority
     pub game_priority: bool,
+    /// Instances that get the flags even when the others don't
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub also_in: BTreeSet<i64>,
+}
+
+impl Performance {
+    /// Whether this instance gets our flags
+    #[must_use]
+    pub fn tunes(&self, instance: i64) -> bool {
+        self.optimized_flags || self.also_in.contains(&instance)
+    }
 }
 
 impl Default for Performance {
     fn default() -> Self {
-        Self { optimized_flags: true, gc: GcMode::Auto, pre_touch: true, game_priority: true }
+        Self { optimized_flags: true, gc: GcMode::Auto, pre_touch: true, game_priority: true, also_in: BTreeSet::new() }
     }
 }
 

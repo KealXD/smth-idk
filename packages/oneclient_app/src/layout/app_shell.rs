@@ -446,6 +446,12 @@ impl Component for AppHomeBackground {
         });
         let fade_opacity = fade.get().value();
 
+        if crate::brthrhd::backdrop::own_backdrop() {
+            return crate::brthrhd::backdrop::LobbyBackdrop {
+                covered: page_open && !shows_what_is_behind(&theme),
+            }
+            .into_element();
+        }
         ParallaxArt {
             art_bytes,
             shade_brand: on_home && colors::active_theme().liquid_glass,
@@ -483,6 +489,7 @@ impl Component for PageBanner {
             home_art(home_cluster(clusters, *active_id.read()))
         };
         let (_, art_bytes) = art.use_bytes();
+        let own = crate::brthrhd::backdrop::own_backdrop();
 
         rect()
             .width(Size::window_percent(100.))
@@ -493,13 +500,18 @@ impl Component for PageBanner {
                 rect()
                     .width(Size::window_percent(100.))
                     .height(Size::window_percent(100.))
-                    .child(ParallaxArt {
-                        art_bytes,
-                        shade_brand: false,
-                        fade_opacity: 1.,
-                        // Following the pointer would redraw the whole page under it
-                        parallax_enabled: false,
-                        covered: false,
+                    .child(if own {
+                        crate::brthrhd::backdrop::LobbyBackdrop { covered: false }.into_element()
+                    } else {
+                        ParallaxArt {
+                            art_bytes,
+                            shade_brand: false,
+                            fade_opacity: 1.,
+                            // Following the pointer would redraw the whole page under it
+                            parallax_enabled: false,
+                            covered: false,
+                        }
+                        .into_element()
                     })
                     // Above every layer of the art, whichever of the two mounts first
                     .child(

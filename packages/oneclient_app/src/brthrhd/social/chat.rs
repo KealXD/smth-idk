@@ -276,4 +276,9 @@ impl Component for Conversation {
             ))
             .into_element()
     }
+
+    // the draft of one friend isn't for the next
+    fn render_key(&self) -> DiffKey {
+        DiffKey::from(&self.friend.id)
+    }
 }

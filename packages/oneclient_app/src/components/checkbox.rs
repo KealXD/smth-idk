@@ -20,6 +20,41 @@ pub fn checkbox_labeled(value: State<bool>, text: impl Into<Box<str>>) -> impl I
         label: Some(text.into()),
         on_press: (move |()| v.toggle()).into(),
         disabled: false,
+        strong: false,
+    }
+}
+
+/// One whose value is kept elsewhere. It can't be changed without `on_press`.
+pub fn checkbox_with(
+    checked: bool,
+    text: impl Into<Box<str>>,
+    on_press: Option<EventHandler<()>>,
+) -> impl IntoElement {
+    ControlledCheck {
+        checked,
+        label: text.into(),
+        on_press,
+    }
+}
+
+#[derive(PartialEq)]
+struct ControlledCheck {
+    checked: bool,
+    label: Box<str>,
+    on_press: Option<EventHandler<()>>,
+}
+
+impl Component for ControlledCheck {
+    fn render(&self) -> impl IntoElement {
+        let mut value = use_state(|| self.checked);
+        use_side_effect_with_deps(&self.checked, move |checked| value.set_if_modified(*checked));
+        Check {
+            value,
+            label: Some(self.label.clone()),
+            on_press: self.on_press.clone().unwrap_or_else(|| (|()| {}).into()),
+            disabled: self.on_press.is_none(),
+            strong: true,
+        }
     }
 }
 
@@ -29,6 +64,8 @@ struct Check {
     label: Option<Box<str>>,
     on_press: EventHandler<()>,
     disabled: bool,
+    /// The label is the heading of something
+    strong: bool,
 }
 
 impl Component for Check {
@@ -37,6 +74,7 @@ impl Component for Check {
         let on_press = self.on_press.clone();
         let checked = *value.read();
         let disabled = self.disabled;
+        let strong = self.strong;
 
         let a11y_id = use_a11y();
         let focus = use_focus(a11y_id);
@@ -123,8 +161,9 @@ impl Component for Check {
             .maybe_child(self.label.as_ref().map(|text| {
                 label()
                     .text(text.to_string())
-                    .font_size(text_size(12.))
-                    .color(if disabled {
+                    .font_size(text_size(if strong { 13.5 } else { 12. }))
+                    .maybe(strong, |el| el.font_weight(FontWeight::SEMI_BOLD))
+                    .color(if disabled && !(strong && checked) {
                         colors::fg_secondary()
                     } else {
                         colors::fg_primary()

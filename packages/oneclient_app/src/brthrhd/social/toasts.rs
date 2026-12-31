@@ -226,4 +226,8 @@ impl Component for Card {
                     .child(Icon::new(IconType::XClose).size(13.).color(colors::fg_secondary())),
             )
     }
+
+    fn render_key(&self) -> DiffKey {
+        self.key.clone().or(self.default_key())
+    }
 }

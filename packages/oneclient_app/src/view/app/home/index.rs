@@ -34,6 +34,7 @@ pub struct Home;
 impl Component for Home {
     fn render(&self) -> impl IntoElement {
         let animated = use_reactive(&use_animations_enabled());
+        let lobby = crate::use_settings_snapshot().settings.brthrhd.home.lobby;
         let window = Platform::get().current_window();
         let scale_factor = window.scale_factor;
         let focused_id = window.focused_accessibility_id;
@@ -234,6 +235,7 @@ impl Component for Home {
                     .height(Size::percent(200.))
                     .offset_y(offset)
                     .child(home_page(
+                        lobby,
                         show_home,
                         !versions_in_view,
                         home_focus,
@@ -473,6 +475,7 @@ fn inactive_page_shield() -> impl IntoElement {
 }
 
 fn home_page(
+    lobby: bool,
     show: bool,
     active: bool,
     focus: AccessibilityId,
@@ -484,9 +487,13 @@ fn home_page(
         t("oneclient.components.navbar.home"),
         page_key,
     )
-    .padding(theme::HOME_PADDING_PX)
+    .padding(if lobby { Gaps::new(10., 24., 22., 24.) } else { Gaps::new_all(theme::HOME_PADDING_PX) })
     .main_align(Alignment::Center)
-    .maybe(show, |page| {
+    .maybe(show && lobby, |page| {
+        page.child(crate::brthrhd::lobby::Lobby)
+            .maybe_child((!active).then(inactive_page_shield))
+    })
+    .maybe(show && !lobby, |page| {
         page.child(
             rect()
                 .vertical()
