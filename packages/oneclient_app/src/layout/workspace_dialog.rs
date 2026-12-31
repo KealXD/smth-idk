@@ -347,8 +347,7 @@ impl WorkspaceDialog {
 #[derive(Clone, Copy)]
 struct AppPage(State<Option<Route>>);
 
-// Review Terms temporarily unmounts AppShell. Keep the opener alongside
-// BackTrail so returning to Settings still dismisses to the same page.
+// Keep the opener alongside BackTrail so returning to Settings still dismisses to the same page.
 pub(super) fn use_provide_app_page() {
     use_provide_context(|| AppPage(State::create(None)));
 }

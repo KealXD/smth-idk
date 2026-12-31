@@ -133,8 +133,22 @@ pub fn quit() {
         if let Ok(state) = crate::launcher::state() {
             oneclient_core::shutdown(&state).await;
         }
+        // only now, or the new one would see this one still running and hand its job over
+        if let Some((program, args)) = START_AFTER_QUIT.lock().unwrap_or_else(|e| e.into_inner()).take()
+            && let Err(err) = std::process::Command::new(&program).args(args).spawn()
+        {
+            tracing::error!(program = %program.display(), "couldn't start after closing: {err}");
+        }
         drop(platform.post_callback(|ctx| ctx.exit()));
     });
+}
+
+static START_AFTER_QUIT: std::sync::Mutex<Option<(std::path::PathBuf, Vec<std::ffi::OsString>)>> =
+    std::sync::Mutex::new(None);
+
+/// What [`quit`] starts on its way out
+pub fn start_after_quit(program: std::path::PathBuf, args: Vec<std::ffi::OsString>) {
+    *START_AFTER_QUIT.lock().unwrap_or_else(|e| e.into_inner()) = Some((program, args));
 }
 
 pub fn follow_game(

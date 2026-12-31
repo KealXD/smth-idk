@@ -78,13 +78,12 @@ impl App for OneClientApp {
                         // it early leaves `syncing_bundles` stuck disabling every launch button
                         Ok(()) => {
                             startup.sync_bundles();
-                            startup.start_cloud_sync();
                             Actions::check_sessions();
                             microsoft_java::spawn_auto_install();
                         }
                         Err(err) => {
                             events::report_startup_failure(&station, &err);
-                            oneclient_app::updater::spawn_update_check(false, rescue_bus);
+                            oneclient_app::updater::watch_for_updates(rescue_bus);
                         }
                     }
                 });
@@ -247,8 +246,6 @@ fn main() {
 
     crash_report::stage("loading settings");
     let settings = rt.block_on(oneclient_core::settings::store::load_settings(None));
-
-    oneclient_common::consent::init(settings.declined_tos);
 
     let abandoned_move = settings
         .data_dir

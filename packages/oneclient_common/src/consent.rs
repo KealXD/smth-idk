@@ -1,28 +1,22 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+//! Polyfrost's online services (Poly+ accounts, chat, sharing, cloud copies and crash reports) belong to
+//! OneClient. This launcher has its own friends, parties and cosmetics, so it never talks to them. Their public
+//! files that games are installed from (Minecraft's versions, bundles and pictures) stay in use.
 
-/// Hosts that are out of bounds for someone who didn't accept TOS
+/// Hosts that are never contacted
 const GATED_DOMAINS: &[&str] = &["polyfrost.org", "sentry.io"];
 
-/// Hosts that are allowed even if someone didn't accept TOS
+/// Hosts below those that only serve public files
 const ALLOWED_HOSTS: &[&str] = &[
     "data-v2.polyfrost.org",
     "meta.polyfrost.org",
     "status.polyfrost.org",
+    "translations.r2.polyfrost.org",
 ];
 
-static DECLINED: AtomicBool = AtomicBool::new(false);
-
-pub fn init(declined: bool) {
-    DECLINED.store(declined, Ordering::SeqCst);
-}
-
-pub fn decline() {
-    DECLINED.store(true, Ordering::SeqCst);
-}
-
+/// Whether OneClient's online services are off. They always are
 #[must_use]
-pub fn declined() -> bool {
-    DECLINED.load(Ordering::Relaxed)
+pub const fn declined() -> bool {
+    true
 }
 
 #[must_use]

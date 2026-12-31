@@ -78,6 +78,7 @@ pub struct Settings {
     pub party: Party,
     pub home: Home,
     pub alternate: Alternate,
+    pub updates: Updates,
     /// The player knows that the game draws on the CPU and doesn't want to hear about it
     pub ignore_software_gl: bool,
 }
@@ -330,6 +331,31 @@ pub struct Alternate {
     /// Where it is, when the player has their own copy
     #[serde(skip_serializing_if = "Option::is_none")]
     pub path: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Updates {
+    pub mode: UpdateMode,
+    /// The version that the player doesn't want to be asked about again
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub skipped: String,
+}
+
+/// What happens when there is a newer version of the launcher
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdateMode {
+    /// Put it in place without asking
+    Install,
+    Off,
+    #[default]
+    #[serde(other)]
+    Ask,
+}
+
+impl UpdateMode {
+    pub const ALL: [Self; 3] = [Self::Ask, Self::Install, Self::Off];
 }
 
 #[cfg(test)]

@@ -1030,10 +1030,7 @@ impl Component for LauncherUpdateSimulator {
                             .text("Check for Updates Now")
                             .on_press(|_| {
                                 if let Ok(state) = crate::launcher::state() {
-                                    crate::updater::spawn_update_check(
-                                        false,
-                                        state.services.events.clone(),
-                                    );
+                                    crate::updater::check_now(state.services.events.clone());
                                 }
                             }),
                     ),

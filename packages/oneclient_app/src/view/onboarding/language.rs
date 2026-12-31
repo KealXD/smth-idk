@@ -11,7 +11,7 @@ use crate::theme::{colors, rounded, text_size};
 use crate::translations;
 use crate::ui::border_all_color;
 use crate::view::onboarding::{
-    onboarding_illustration, onboarding_nav, onboarding_page, step_heading,
+    first_page, onboarding_illustration, onboarding_nav, onboarding_page, step_heading,
 };
 
 const LIST_MAX_H: f32 = 360.;
@@ -23,12 +23,13 @@ impl Component for OnboardingLanguage {
     fn render(&self) -> impl IntoElement {
         let current = use_settings_snapshot().settings.language;
         let dispatch = use_dispatch();
-        let language = use_onboarding_selection().language;
+        let selection = use_onboarding_selection();
+        let language = selection.language;
         let migration_query = use_migration();
         let back = if has_migration_data(&migration_query) {
             Route::OnboardingMigration {}
         } else {
-            Route::OnboardingTerms {}
+            first_page(*selection.picks_location.read())
         };
 
         let rows: Vec<Element> = translations::choices()
@@ -44,7 +45,7 @@ impl Component for OnboardingLanguage {
             .width(Size::fill())
             .spacing(16.)
             .child(step_heading(
-                "OneClient",
+                "Brthrhd",
                 t("oneclient.onboarding.welcome.subtitle"),
             ))
             .child(

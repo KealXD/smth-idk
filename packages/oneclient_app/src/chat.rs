@@ -40,14 +40,8 @@ pub fn short_player_id(player: Uuid) -> String {
 }
 
 #[must_use]
-pub fn chat_allowed(
-    settings: &oneclient_core::settings::LauncherSettings,
-    consent_declined: bool,
-) -> bool {
+pub fn chat_allowed(consent_declined: bool) -> bool {
     !consent_declined
-        && !settings.declined_tos
-        && settings.accepted_tos_version > 0
-        && settings.accepted_privacy_version > 0
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -1309,31 +1303,10 @@ mod tests {
         assert_eq!(chat.invites()[0].group_id, 8);
     }
 
-    fn settings(
-        tos: u32,
-        privacy: u32,
-        declined: bool,
-    ) -> oneclient_core::settings::LauncherSettings {
-        oneclient_core::settings::LauncherSettings {
-            accepted_tos_version: tos,
-            accepted_privacy_version: privacy,
-            declined_tos: declined,
-            ..Default::default()
-        }
-    }
-
-    #[test]
-    fn chat_needs_both_documents_accepted() {
-        assert!(chat_allowed(&settings(1, 1, false), false));
-        assert!(!chat_allowed(&settings(0, 0, false), false));
-        assert!(!chat_allowed(&settings(1, 0, false), false));
-        assert!(!chat_allowed(&settings(0, 1, false), false));
-    }
-
     #[test]
     fn declining_turns_chat_off() {
-        assert!(!chat_allowed(&settings(0, 0, true), false));
-        assert!(!chat_allowed(&settings(1, 1, false), true));
+        assert!(!chat_allowed(true));
+        assert!(chat_allowed(false));
     }
 
     #[test]

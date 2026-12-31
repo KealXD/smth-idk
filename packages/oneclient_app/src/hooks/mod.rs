@@ -65,13 +65,13 @@ pub use queries::{
     DiscardLeftoversMutation, FinishMicrosoftLoginMutation, GameVersion, JavaMajorsQuery,
     LeftoversQuery, LogAction, LogContentQuery, MigrationQuery, OnboardingBundlesQuery,
     RefreshAccountKeys, RemoveAccountKeys, SetDefaultAccountKeys, StorageAction,
-    StorageActionMutation, StorageReportQuery, TermsQuery, UploadLogKeys, UploadLogMutation,
+    StorageActionMutation, StorageReportQuery, UploadLogKeys, UploadLogMutation,
     UseDiscardLeftovers, UseLogAction, UseRefreshAccount, UseRemoveAccount, UseSetDefaultAccount,
     UseStorageAction, UseUploadLog, VERSIONS_PAGE_SIZE, accounts_have_microsoft, available_bundles,
     bundle_overrides_map, bundles_with_status_items, category_list, changelog_entries,
     changelog_error, changelog_is_loading, cluster_art_url, cluster_content_items,
     content_type_for_slug, delete_screenshots, disable_warnings, game_versions, has_migration_data,
-    imported_modpacks_list, invalidate_auth_queries, invalidate_cluster_content_queries,
+    imported_modpacks_list, invalidate_auth_queries, invalidate_migration, invalidate_cluster_content_queries,
     invalidate_cluster_queries, invalidate_java_queries, invalidate_leftovers_queries,
     invalidate_logs_queries, invalidate_profile_queries, invalidate_screenshots_queries,
     invalidate_storage_queries, invalidate_version_queries, java_majors, java_runtimes,
@@ -81,7 +81,7 @@ pub use queries::{
     pick_version_metadata, project_detail, project_web_urls, provider_versions, query_error,
     query_is_busy, query_is_loading, refresh_version_art_gallery, reset_login_code_dedup,
     resolve_art_url, search_items, search_pending, search_total, settled_or_loading, stale_hashes,
-    terms_document, terms_error, terms_is_loading, try_account, try_accounts,
+    try_account, try_accounts,
     try_cluster_analytics, try_cluster_logs, try_cluster_schematics, try_cluster_screenshots,
     try_default_account, try_game_profile, try_global_analytics, try_leftovers, try_log_content,
     try_storage_report, use_account, use_accounts, use_add_microsoft_account,
@@ -100,7 +100,7 @@ pub use queries::{
     use_packs_folder_watch, use_player_profile, use_player_skin, use_project_web_urls,
     use_provider_versions, use_refresh_account, use_refresh_all_accounts, use_remove_account,
     use_cluster_schematics, use_schematic_folder_watch, use_screenshot_folder_watch, use_set_default_account,
-    use_shadowed_mods, use_shared_groups, use_storage_action, use_storage_report, use_terms,
+    use_shadowed_mods, use_shared_groups, use_storage_action, use_storage_report,
     use_upload_log, use_version_art, use_version_art_gallery, use_version_loaders,
     use_version_metadata, use_versions, version_list, versions_metadata, versions_total,
 };
@@ -231,11 +231,7 @@ pub fn use_share_progress(cluster_id: i64) -> Option<crate::state::ShareProgress
 }
 
 pub fn use_chat_allowed() -> bool {
-    let settings = use_radio(AppChannel::Settings);
-    crate::chat::chat_allowed(
-        &settings.read().settings.settings,
-        oneclient_common::consent::declined(),
-    )
+    crate::chat::chat_allowed(oneclient_common::consent::declined())
 }
 
 pub fn use_social_open() -> bool {

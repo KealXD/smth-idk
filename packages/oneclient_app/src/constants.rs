@@ -1,4 +1,5 @@
-pub const WINDOW_APP_ID: &str = "oneclient_app";
-pub const WINDOW_TITLE: &str = "OneClient";
+pub const WINDOW_APP_ID: &str = "brthrhd-reincarnated";
+pub const WINDOW_TITLE: &str = "Brthrhd --Reincarnated--";
 
-pub use oneclient_cli::update::RELEASES_URL;
+/// Where the packages are
+pub const RELEASES_URL: &str = brthrhd::update::PAGE_URL;

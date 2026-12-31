@@ -7,7 +7,7 @@ use crate::Route;
 use crate::components::OnboardingNavbar;
 use crate::hooks::{
     OnboardingSelectionState, has_migration_data, onboarding_bundles_items, use_launcher,
-    use_migration, use_onboarding_bundles, use_provide_onboarding_selection, use_settings_snapshot,
+    use_migration, use_onboarding_bundles, use_provide_onboarding_selection,
 };
 use crate::i18n::t;
 use crate::theme::{colors, text_size};
@@ -52,9 +52,6 @@ impl Component for OnboardingShell {
         let choosing_location = *picks_location.read();
         let step_index = onboarding_step_index(&route, detected_migration, choosing_location);
 
-        let onboarded = use_settings_snapshot().settings.seen_onboarding;
-        let reconsent = onboarded && matches!(&route, Route::OnboardingTerms {});
-
         let bundles = use_onboarding_bundles();
 
         use_side_effect(move || {
@@ -87,16 +84,15 @@ impl Component for OnboardingShell {
                     .height(Size::fill())
                     .content(Content::Flex)
                     .layer(Layer::Relative(30))
-                    .maybe_child((!reconsent).then(|| {
+                    .child(
                         rect()
                             .width(Size::fill())
                             .opacity(chrome)
                             .child(progress_bar(
                                 step_index,
                                 onboarding_total(detected_migration, choosing_location),
-                            ))
-                            .into_element()
-                    }))
+                            )),
+                    )
                     .child(
                         rect()
                             .width(Size::fill())
@@ -137,7 +133,7 @@ fn copyright(opacity: f32) -> impl IntoElement {
         .opacity(opacity)
         .child(
             label()
-                .text(t("oneclient.layout.onboarding.copyright"))
+                .text(t("brthrhd.credit"))
                 .font_size(text_size(11.))
                 .color(colors::fg_secondary()),
         )

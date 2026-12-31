@@ -6,14 +6,17 @@ use freya::router::RouterContext;
 use oneclient_core::settings::data_dir::{self, DataDirCheck};
 
 use crate::components::{IconType, onedrive_warning};
-use crate::hooks::{use_dispatch, use_launcher, use_onboarding_selection};
+use crate::hooks::{
+    has_migration_data, invalidate_migration, use_dispatch, use_launcher, use_migration,
+    use_onboarding_selection,
+};
 use crate::i18n::t;
 use crate::routes::Route;
 use crate::state::AppChannel;
 use crate::theme::{colors, text_size};
 use crate::ui::note;
 use crate::view::onboarding::{
-    choice_row, onboarding_illustration, onboarding_nav_action, onboarding_page, step_heading,
+    after_location, choice_row, onboarding_illustration, onboarding_nav_action, onboarding_page, step_heading,
 };
 
 #[derive(PartialEq)]
@@ -24,6 +27,10 @@ impl Component for OnboardingLocation {
         let actions = use_dispatch();
         let launcher = use_launcher();
         let selection = use_onboarding_selection();
+        let migration = use_migration();
+        let next = after_location(has_migration_data(&migration));
+        // Set once the launcher has looked for an older install, which it can only do when it has started
+        let mut looked = use_state(|| false);
 
         let mut picked = use_state(|| None::<PathBuf>);
         let mut warning = use_state(|| None::<String>);
@@ -36,12 +43,12 @@ impl Component for OnboardingLocation {
         let settled = answered && launcher.ready;
 
         if !*selection.picks_location.read() && settled {
-            let _ = RouterContext::get().replace(Route::OnboardingTerms {});
+            let _ = RouterContext::get().replace(next);
             return rect().into_element();
         }
 
-        if *waiting.read() && launcher.ready {
-            let _ = RouterContext::get().replace(Route::OnboardingTerms {});
+        if *waiting.read() && *looked.read() {
+            let _ = RouterContext::get().replace(next);
             return rect().into_element();
         }
 
@@ -60,7 +67,7 @@ impl Component for OnboardingLocation {
             }
 
             if settled {
-                let _ = RouterContext::get().replace(Route::OnboardingTerms {});
+                let _ = RouterContext::get().replace(next.clone());
                 return;
             }
 
@@ -100,7 +107,11 @@ impl Component for OnboardingLocation {
                 }
 
                 match crate::events::start_launcher(station, events).await {
-                    Ok(()) => actions.sync_bundles(),
+                    Ok(()) => {
+                        actions.sync_bundles();
+                        invalidate_migration().await;
+                        looked.set(true);
+                    }
                     Err(err) => {
                         crate::events::report_startup_failure(&station, &err);
                         waiting.set(false);

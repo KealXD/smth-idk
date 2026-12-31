@@ -5,7 +5,7 @@ use freya::prelude::*;
 use freya::router::*;
 
 use oneclient_cluster::logs::cluster_output_log;
-use oneclient_common::constants::DISCORD_URL;
+use oneclient_common::constants::HELP_URL;
 use oneclient_events::{CrashFix, CrashRemedy, GameCrash};
 
 use crate::Route;
@@ -104,7 +104,7 @@ impl Component for CrashDialog {
                             .child(header(&crash))
                             .child(subtitle(&crash))
                             .child(body(&crash, confirm))
-                            .child(discord_card(confirm))
+                            .child(help_card(confirm))
                             .child(actions(&crash, dispatch, log_path.clone(), upload_confirm)),
                     ),
             )
@@ -467,7 +467,7 @@ fn link_chip(url: String, mut confirm: LinkConfirmState) -> impl IntoElement {
         .text(host_of(&url))
 }
 
-fn discord_card(mut confirm: LinkConfirmState) -> impl IntoElement {
+fn help_card(mut confirm: LinkConfirmState) -> impl IntoElement {
     rect()
         .horizontal()
         .width(Size::fill())
@@ -490,7 +490,7 @@ fn discord_card(mut confirm: LinkConfirmState) -> impl IntoElement {
                 .spacing(2.)
                 .child(
                     label()
-                        .text(t("oneclient.components.crash_dialog.discord.title"))
+                        .text(t("brthrhd.help.title"))
                         .font_size(text_size(14.))
                         .font_weight(FontWeight::SEMI_BOLD)
                         .max_lines(1)
@@ -499,7 +499,7 @@ fn discord_card(mut confirm: LinkConfirmState) -> impl IntoElement {
                 )
                 .child(
                     label()
-                        .text(t("oneclient.components.crash_dialog.discord.body"))
+                        .text(t("brthrhd.help.body"))
                         .font_size(text_size(12.))
                         .max_lines(1)
                         .width(Size::fill())
@@ -509,9 +509,9 @@ fn discord_card(mut confirm: LinkConfirmState) -> impl IntoElement {
         .child(
             Button::new()
                 .primary()
-                .on_press(move |_| confirm.set(Some(DISCORD_URL.to_string())))
+                .on_press(move |_| confirm.set(Some(HELP_URL.to_string())))
                 .child(Icon::new(IconType::LinkExternal01).size(14.))
-                .text(t("oneclient.components.crash_dialog.discord.join")),
+                .text(t("brthrhd.help.join")),
         )
 }
 

@@ -269,7 +269,7 @@ impl ExportArgs {
             .collect();
         if let Some(unknown) = self.setting_files.iter().find(|path| !known.contains(path)) {
             bail!(
-                "{} has no settings file {unknown}, see `oneclient cluster {} setting-files`",
+                "{} has no settings file {unknown}, see `brthrhd-cli cluster {} setting-files`",
                 cluster.name,
                 cluster.id
             );
@@ -537,7 +537,7 @@ pub(super) async fn run(
                 && let oneclient_core::clusters::DirTarget::Shared(group) = &cluster.dir_target
             {
                 out.line(dim(format!(
-                    "It starts empty, bring the shared settings and worlds along with `oneclient cluster {} sync{} --worlds`",
+                    "It starts empty, bring the shared settings and worlds along with `brthrhd-cli cluster {} sync{} --worlds`",
                     cluster.id,
                     group
                         .as_deref()
@@ -579,7 +579,7 @@ pub(super) async fn run(
         ClusterCommand::Groups => {
             let groups = state.clusters.list_shared_groups().await?;
             if groups.is_empty() {
-                out.line("No shared folder groups, create one with `oneclient cluster <cluster> folder shared --group <name> --create`");
+                out.line("No shared folder groups, create one with `brthrhd-cli cluster <cluster> folder shared --group <name> --create`");
             }
             for group in groups {
                 out.line(group);
@@ -644,7 +644,7 @@ pub(super) async fn run(
             };
             if !available.contains(&version) {
                 bail!(
-                    "{} {version} is not available for Minecraft {}, see `oneclient versions {}`",
+                    "{} {version} is not available for Minecraft {}, see `brthrhd-cli versions {}`",
                     cluster.mc_loader,
                     cluster.mc_version,
                     cluster.mc_version
@@ -907,15 +907,15 @@ fn app_exe() -> anyhow::Result<PathBuf> {
         return Ok(exe);
     }
     let name = if cfg!(windows) {
-        "oneclient_app.exe"
+        "brthrhd-reincarnated.exe"
     } else {
-        "oneclient_app"
+        "brthrhd-reincarnated"
     };
     let exe = std::env::current_exe()?
         .parent()
         .map(|dir| dir.join(name))
         .filter(|exe| exe.is_file())
-        .with_context(|| format!("could not find {name} next to oneclient"))?;
+        .with_context(|| format!("could not find {name} next to brthrhd-cli"))?;
     Ok(dunce::canonicalize(&exe).unwrap_or(exe))
 }
 
@@ -979,7 +979,7 @@ async fn list(
         return Ok(());
     }
     if clusters.is_empty() {
-        out.line("No clusters match, make one with `oneclient clusters create`");
+        out.line("No clusters match, make one with `brthrhd-cli clusters create`");
         return Ok(());
     }
 
@@ -1032,7 +1032,7 @@ async fn info(
         None => format!("{:?}", cluster.stage),
     };
     let kind = match cluster.kind {
-        ClusterKind::OneClient => "OneClient",
+        ClusterKind::OneClient => "Brthrhd",
         ClusterKind::Vanilla => "Vanilla",
         ClusterKind::Modded => "Modded",
     };
@@ -1094,7 +1094,7 @@ async fn create(state: &Arc<LauncherState>, args: CreateArgs, out: &Output) -> a
         let known = oneclient_core::get_version_ids(&mut metadata, &ctx).await?;
         if !known.iter().any(|version| version.id == args.mc_version) {
             bail!(
-                "Minecraft {} does not exist, see `oneclient versions`",
+                "Minecraft {} does not exist, see `brthrhd-cli versions`",
                 args.mc_version
             );
         }
@@ -1119,7 +1119,7 @@ async fn create(state: &Arc<LauncherState>, args: CreateArgs, out: &Output) -> a
         None => ClusterKind::Vanilla,
     };
     if !args.bundles.is_empty() && kind != ClusterKind::OneClient {
-        bail!("bundles only apply to OneClient clusters, add --kind oneclient");
+        bail!("bundles only apply to Brthrhd clusters, add --kind oneclient");
     }
     let mut selected = HashSet::new();
     if kind == ClusterKind::OneClient {
@@ -1141,7 +1141,7 @@ async fn create(state: &Arc<LauncherState>, args: CreateArgs, out: &Output) -> a
             .find(|name| !archives.iter().any(|archive| named(archive, name)))
         {
             bail!(
-                "no bundle named \"{unknown}\" for {loader} {}, see `oneclient bundle available`",
+                "no bundle named \"{unknown}\" for {loader} {}, see `brthrhd-cli bundle available`",
                 args.mc_version
             );
         }

@@ -28,7 +28,6 @@ pub use minecraft::SettingsMinecraft;
 pub use storage::SettingsStorage;
 pub use theme_editor::SettingsThemeEditor;
 
-pub(crate) use launcher::take_terms_review_from_settings;
 
 use crate::{
     Route,

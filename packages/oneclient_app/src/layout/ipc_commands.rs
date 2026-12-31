@@ -44,7 +44,7 @@ pub fn use_ipc_commands() {
                     Incoming::Run(command, out) => {
                         if oneclient_core::relocate::in_progress() {
                             out.fail(
-                                "OneClient is moving its data folder, try again once it finishes",
+                                "Brthrhd is moving its data folder, try again once it finishes",
                             );
                             continue;
                         }
@@ -68,7 +68,7 @@ pub fn use_ipc_commands() {
                                     .await;
                                 }
                                 Err(_) => {
-                                    out.fail("OneClient is still starting, try again in a moment")
+                                    out.fail("Brthrhd is still starting, try again in a moment")
                                 }
                             }
                         });
@@ -121,13 +121,9 @@ pub fn use_ipc_commands() {
                     }
                     IpcCommand::CheckUpdate => {
                         if let Ok(state) = crate::launcher::state() {
-                            crate::updater::spawn_update_check(
-                                false,
-                                state.services.events.clone(),
-                            );
+                            crate::updater::check_now(state.services.events.clone());
                         }
                     }
-                    IpcCommand::DeclineTerms => dispatch.decline_tos(),
                     IpcCommand::Close => platform::close(),
                     IpcCommand::Quit => platform::quit(),
                 }

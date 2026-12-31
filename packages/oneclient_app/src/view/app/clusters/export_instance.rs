@@ -378,7 +378,7 @@ impl Component for ExportInstanceModal {
             };
             team.load(code);
         });
-        let service_off = use_cloud_sync().service_off;
+        let service_off = use_cloud_sync().service_off || oneclient_common::consent::declined();
         let share = use_share_progress(self.cluster_id).filter(|progress| {
             !(service_off && matches!(progress, ShareProgress::Failed(_) | ShareProgress::Ready(_)))
         });
@@ -1083,7 +1083,9 @@ fn options_view(
         team_button(owner, picks.team, service_off),
         close,
     )];
-    if service_off {
+    if oneclient_common::consent::declined() {
+        // only the file is left to share an instance with
+    } else if service_off {
         body.push(status_line(
             IconType::AlertTriangle,
             colors::fg_secondary(),
@@ -1096,31 +1098,33 @@ fn options_view(
 
     let share_dispatch = dispatch.clone();
     let stop_dispatch = dispatch.clone();
-    let right = vec![
-        Button::new()
-            .secondary()
-            .on_press(move |_| saving.set(Some(SaveStep::Content)))
-            .child(Icon::new(IconType::Download01).size(16.))
-            .text(t("oneclient.clusters.export.save_file"))
-            .into_element(),
-        Button::new()
-            .primary()
-            .enabled(!checking && !service_off)
-            .on_press(move |_| match (collaborating, settings_only) {
-                (true, true) => share_dispatch
-                    .share_as_collaborator(cluster_id, LinkedPush::SettingsOnly(picks.choice())),
-                (true, false) => share_dispatch
-                    .share_as_collaborator(cluster_id, LinkedPush::Everything(picks.options())),
-                (false, true) => share_dispatch.share_settings_only(cluster_id, picks.choice()),
-                (false, false) => share_dispatch.share_cluster(cluster_id, picks.options()),
-            })
-            .text(match (&shared_ready, settings_only) {
-                (None, _) => t("oneclient.clusters.export.get_code"),
-                (Some(_), true) => t("oneclient.clusters.export.update_settings"),
-                (Some(_), false) => t("oneclient.clusters.export.update_share"),
-            })
-            .into_element(),
-    ];
+    let file_only = oneclient_common::consent::declined();
+    let save = Button::new()
+        .on_press(move |_| saving.set(Some(SaveStep::Content)))
+        .child(Icon::new(IconType::Download01).size(16.))
+        .text(t("oneclient.clusters.export.save_file"));
+    let mut right = vec![if file_only { save.primary() } else { save.secondary() }.into_element()];
+    if !file_only {
+        right.push(
+            Button::new()
+                .primary()
+                .enabled(!checking && !service_off)
+                .on_press(move |_| match (collaborating, settings_only) {
+                    (true, true) => share_dispatch
+                        .share_as_collaborator(cluster_id, LinkedPush::SettingsOnly(picks.choice())),
+                    (true, false) => share_dispatch
+                        .share_as_collaborator(cluster_id, LinkedPush::Everything(picks.options())),
+                    (false, true) => share_dispatch.share_settings_only(cluster_id, picks.choice()),
+                    (false, false) => share_dispatch.share_cluster(cluster_id, picks.options()),
+                })
+                .text(match (&shared_ready, settings_only) {
+                    (None, _) => t("oneclient.clusters.export.get_code"),
+                    (Some(_), true) => t("oneclient.clusters.export.update_settings"),
+                    (Some(_), false) => t("oneclient.clusters.export.update_share"),
+                })
+                .into_element(),
+        );
+    }
 
     let left = shared_ready.filter(|_| !collaborating).map(|ready| {
         Button::new()
@@ -1209,7 +1213,7 @@ fn save_view(
         (
             ExportMode::OneClient,
             IconType::IconLogo,
-            "OneClient",
+            "Brthrhd",
             Some(t("oneclient.clusters.export.oneclient.badge")),
             t("oneclient.clusters.export.oneclient.blurb"),
         ),

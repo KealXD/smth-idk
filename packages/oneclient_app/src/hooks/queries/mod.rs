@@ -34,7 +34,6 @@ mod settings_profiles;
 mod skin;
 mod state;
 mod storage;
-mod tos;
 mod version_metadata;
 mod versions;
 pub mod wardrobe;
@@ -96,7 +95,9 @@ pub use logs::{
     UseUploadLog, invalidate_logs_queries, try_cluster_logs, try_log_content, use_cluster_logs,
     use_log_action, use_log_content, use_upload_log,
 };
-pub use migration::{MigrationQuery, has_migration_data, migration_detection, use_migration};
+pub use migration::{
+    MigrationQuery, has_migration_data, invalidate_migration, migration_detection, use_migration,
+};
 pub(crate) use mutations::{take_bundles, turn_on_bundles};
 pub use mutations::{
     ClusterAction, ClusterMutation, invalidate_after_cli, invalidate_cluster_content_queries,
@@ -131,7 +132,6 @@ pub use storage::{
     invalidate_leftovers_queries, invalidate_storage_queries, try_leftovers, try_storage_report,
     use_discard_leftovers, use_leftovers, use_storage_action, use_storage_report,
 };
-pub use tos::{TermsQuery, terms_document, terms_error, terms_is_loading, use_terms};
 pub use version_metadata::{
     cluster_art_url, invalidate_version_queries, pick_version_metadata,
     refresh_version_art_gallery, resolve_art_url, use_version_art, use_version_art_gallery,

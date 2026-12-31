@@ -5,7 +5,6 @@ pub mod ipc;
 mod markdown;
 mod output;
 mod run;
-pub mod update;
 
 use std::path::{Path, PathBuf};
 
@@ -17,7 +16,6 @@ use serde::{Deserialize, Serialize};
 
 pub use cli::CliCommand;
 pub use output::{Output, Reply};
-pub use run::about::TermsCommand;
 pub use run::account::AccountCommand;
 pub use run::bisect::BisectCommand;
 pub use run::bundle::BundleCommand;
@@ -38,8 +36,8 @@ pub use run::{Host, run};
 #[command(
     name = "oneclient",
     version,
-    about = "Control OneClient from the command line",
-    after_help = "Commands run inside OneClient when it is open, and on their own otherwise."
+    about = "Control Brthrhd from the command line",
+    after_help = "Commands run inside Brthrhd when it is open, and on their own otherwise."
 )]
 pub struct Cli {
     /// Launch a cluster by its folder name
@@ -207,8 +205,6 @@ pub enum Command {
     Storage(StorageCommand),
     /// Restore or reset a damaged database
     Recovery(RecoveryCommand),
-    /// Read, accept or decline the terms of service
-    Terms { action: Option<TermsCommand> },
     /// Show what changed in the latest OneClient release
     Changelog {
         /// Every release instead of only the latest
@@ -317,9 +313,6 @@ impl Command {
                 | Self::Update
                 | Self::Focus
                 | Self::Quit
-                | Self::Terms {
-                    action: None | Some(TermsCommand::Show)
-                }
                 | Self::Import(ImportCommand::Detect { .. })
                 | Self::Cluster(
                     ClusterCommand::List { .. }
@@ -659,7 +652,6 @@ mod tests {
         assert!(command(&["cluster", "a", "package", "outdated", "--check"]).mutates());
         assert!(command(&["cluster", "a", "rm"]).mutates());
         assert!(command(&["cluster", "a", "renderer", "vulkan"]).mutates());
-        assert!(command(&["terms", "accept"]).mutates());
     }
 
     #[test]

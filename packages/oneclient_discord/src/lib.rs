@@ -15,7 +15,11 @@ const IDLE_POLL: Duration = Duration::from_secs(3600);
 
 const LIVENESS_POLL: Duration = Duration::from_secs(60);
 
-const LARGE_IMAGE: &str = "oneclient";
+/// Discord shows a picture from the web as well as one that belongs to the application
+const LARGE_IMAGE: &str =
+    "https://raw.githubusercontent.com/KealXD/smth-idk/main/packages/oneclient_app/icons/512x512.png";
+const NAME: &str = "Brthrhd --Reincarnated--";
+const WEBSITE: &str = env!("CARGO_PKG_HOMEPAGE");
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RpcStrings {
@@ -200,17 +204,18 @@ impl Worker {
         };
 
         let activity = Activity::new()
+            .name(NAME)
             .details(details)
             .state(&state)
             .timestamps(Timestamps::new().start(self.presence_since))
             .assets(
                 Assets::new()
                     .large_image(LARGE_IMAGE)
-                    .large_text("OneClient"),
+                    .large_text(NAME),
             )
             .buttons(vec![Button::new(
                 self.strings.website_button.as_str(),
-                "https://polyfrost.org/",
+                WEBSITE,
             )]);
 
         if let Err(err) = self.client.set_activity(activity) {

@@ -12,7 +12,7 @@ use crate::run::share::{CloudCommand, ShareCommand};
 use crate::{
     AccountCommand, BisectCommand, Command, GameSettingsCommand, ImportCommand, JavaCommand,
     LaunchArgs, Loader, LogsCommand, Provider, RecoveryCommand, ScreenshotCommand, SettingsCommand,
-    SetupArgs, StopArgs, StorageCommand, TermsCommand, VersionsArgs, WorldCommand,
+    SetupArgs, StopArgs, StorageCommand, VersionsArgs, WorldCommand,
 };
 
 #[derive(Debug, Clone, Subcommand)]
@@ -58,11 +58,6 @@ pub enum CliCommand {
     /// Restore or reset a damaged database
     #[command(subcommand)]
     Recovery(RecoveryCommand),
-    /// Read, accept or decline the terms of service
-    Terms {
-        #[command(subcommand)]
-        action: Option<TermsCommand>,
-    },
     /// Show what changed in the latest OneClient release
     Changelog {
         /// Every release instead of only the latest
@@ -336,7 +331,6 @@ impl CliCommand {
             Self::Stats => Command::Stats { cluster: None },
             Self::Storage(c) => Command::Storage(c),
             Self::Recovery(c) => Command::Recovery(c),
-            Self::Terms { action } => Command::Terms { action },
             Self::Changelog { all } => Command::Changelog { all },
             Self::Info => Command::Info,
             Self::SelfUpdate => Command::Update,

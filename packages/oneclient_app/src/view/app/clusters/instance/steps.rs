@@ -96,7 +96,7 @@ fn type_step(mut wizard: Wizard, picks: &Picks) -> Element {
         (
             TypeChoice::OneClient,
             IconType::IconLogo,
-            "OneClient",
+            "Brthrhd",
             Some(t("oneclient.clusters.instance.steps.recommended")),
             t("oneclient.clusters.instance.steps.type.oneclient.blurb"),
             t("oneclient.clusters.instance.steps.type.oneclient.meta"),
@@ -229,7 +229,7 @@ fn import_source_step(wizard: Wizard, picks: &Picks) -> Element {
         .vertical()
         .width(Size::fill())
         .spacing(10.)
-        .children(cards.into_iter().map(|(source, icon, title, blurb, meta)| {
+        .children(cards.into_iter().filter(|card| card.0 != ImportSource::Code || !oneclient_common::consent::declined()).map(|(source, icon, title, blurb, meta)| {
             let mut chosen = wizard.import_source;
             wide_card(WideCard {
                 icon,

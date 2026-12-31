@@ -1,6 +1,6 @@
 [package]
 name = "oneclient_cli"
-description = "OneClient command line interface, shared with the app"
+description = "The launcher's command line, shared with the app"
 version.workspace = true
 license.workspace = true
 edition.workspace = true
@@ -11,7 +11,7 @@ homepage.workspace = true
 authors.workspace = true
 
 [[bin]]
-name = "oneclient"
+name = "brthrhd-cli"
 path = "src/bin/oneclient/main.rs"
 
 [dependencies]
@@ -27,7 +27,7 @@ oneclient_protocol.workspace = true
 polyio.workspace = true
 
 anyhow.workspace = true
-cargo-packager-updater = "=0.2.3"
+brthrhd.workspace = true
 chrono.workspace = true
 clap.workspace = true
 console.workspace = true

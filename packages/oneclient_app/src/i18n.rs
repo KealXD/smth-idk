@@ -5,9 +5,32 @@ use std::sync::{LazyLock, RwLock};
 
 use freya::prelude::State;
 
+use crate::constants::WINDOW_TITLE;
+
 pub(crate) static EN_US: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../lang/en_us.json")).expect("lang/en_us.json is valid")
+    let table: HashMap<String, String> =
+        serde_json::from_str(include_str!("../lang/en_us.json")).expect("lang/en_us.json is valid");
+    branded(table)
 });
+
+/// Where the whole name of the launcher belongs
+const FULL_NAME: &[&str] = &[
+    "oneclient.onboarding.welcome.title",
+    "oneclient.startup.starting",
+    "oneclient.tray.open",
+    "oneclient.tray.quit",
+];
+
+/// The texts come from OneClient, downloaded translations included, and call the launcher by that name
+fn branded(mut table: HashMap<String, String>) -> HashMap<String, String> {
+    for (key, text) in &mut table {
+        if text.contains("OneClient") && !key.starts_with("brthrhd.") {
+            let name = if FULL_NAME.contains(&key.as_str()) { WINDOW_TITLE } else { "Brthrhd" };
+            *text = text.replace("OneClient", name);
+        }
+    }
+    table
+}
 
 static ACTIVE: RwLock<Option<&'static HashMap<String, String>>> = RwLock::new(None);
 
@@ -24,7 +47,7 @@ pub fn source() -> &'static HashMap<String, String> {
 }
 
 pub fn install(table: Option<HashMap<String, String>>) {
-    let table = table.map(|table| &*Box::leak(Box::new(table)));
+    let table = table.map(|table| &*Box::leak(Box::new(branded(table))));
     *ACTIVE.write().unwrap_or_else(|e| e.into_inner()) = table;
 }
 
@@ -132,6 +155,17 @@ mod tests {
         );
         assert_eq!(format_placeholders("50% off", &[]), "50% off");
         assert_eq!(format_placeholders("%s and %s", &[&"one"]), "one and ");
+    }
+
+    #[test]
+    fn no_text_calls_the_launcher_oneclient() {
+        let left: Vec<_> = EN_US
+            .iter()
+            .filter(|(key, text)| text.contains("OneClient") && !key.starts_with("brthrhd."))
+            .collect();
+        assert!(left.is_empty(), "{left:?}");
+        assert_eq!(t("oneclient.tray.quit"), "Quit Brthrhd --Reincarnated--");
+        assert_eq!(t("oneclient.startup.error"), "Couldn't start Brthrhd");
     }
 
     #[test]

@@ -1,4 +1,4 @@
-use freya::query::{Query, QueryCapability, UseQuery, use_query};
+use freya::query::{QueriesStorage, Query, QueryCapability, UseQuery, use_query};
 use oneclient_core::{
     LauncherError, MigrationDetection, detect_migration, resolve_migration_chain,
 };
@@ -52,4 +52,9 @@ pub fn migration_detection(query: &UseQuery<MigrationQuery>) -> Option<Migration
 
 pub fn has_migration_data(query: &UseQuery<MigrationQuery>) -> bool {
     migration_detection(query).is_some_and(|d| !d.instances.is_empty())
+}
+
+/// Looks again, and returns once that is done
+pub async fn invalidate_migration() {
+    QueriesStorage::<MigrationQuery>::invalidate_matching(MigrationKeys).await;
 }

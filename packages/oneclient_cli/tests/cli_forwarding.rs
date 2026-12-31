@@ -34,7 +34,7 @@ fn scratch_home() -> PathBuf {
 }
 
 async fn cli(home: &PathBuf, args: &[&str]) -> Finished {
-    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_oneclient"));
+    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_brthrhd-cli"));
     command
         .args(args)
         .env("HOME", home)
@@ -99,10 +99,10 @@ async fn commands_run_in_the_open_app() {
         let home = home.clone();
         async move { cli(&home, &["ps"]).await }
     });
-    answer(&mut inbox, |_, out| out.fail("OneClient is still starting")).await;
+    answer(&mut inbox, |_, out| out.fail("Brthrhd is still starting")).await;
     let done = run.await.unwrap();
     assert_eq!(done.status.code(), Some(1), "{done:?}");
-    assert!(String::from_utf8_lossy(&done.stderr).contains("OneClient is still starting"));
+    assert!(String::from_utf8_lossy(&done.stderr).contains("Brthrhd is still starting"));
 
     // The app goes away mid command: the CLI says so instead of claiming success
     let run = tokio::spawn({
@@ -125,7 +125,7 @@ async fn commands_run_in_the_open_app() {
     let run = tokio::spawn({
         let home = home.clone();
         async move {
-            let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_oneclient"));
+            let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_brthrhd-cli"));
             command
                 .arg("ps")
                 .env("HOME", &home)
@@ -171,7 +171,7 @@ async fn a_cli_on_its_own_runs_headless_and_cleans_up() {
 
     let done = cli(
         &home,
-        &["setup", "--accept-terms", "--skip-import", "--skip-login"],
+        &["setup", "--skip-import", "--skip-login"],
     )
     .await;
     assert!(done.status.success(), "{done:?}");

@@ -2,7 +2,7 @@ use freya::prelude::*;
 use oneclient_events::Answer;
 
 use crate::i18n::t;
-use crate::updater::UPDATE_CHOICE_INSTALL;
+use crate::updater::{UPDATE_CHOICE_INSTALL, UPDATE_CHOICE_SKIP};
 
 use crate::components::{Button, Icon, IconType, OverlayPopup};
 use crate::hooks::{use_dispatch, use_notifications_snapshot};
@@ -38,6 +38,10 @@ impl Component for UpdatePromptOverlay {
         let close = dispatch.clone();
         let cancel = dispatch.clone();
         let accept = dispatch.clone();
+        let skip = dispatch.clone();
+        let skip_label = prompt
+            .choice(UPDATE_CHOICE_SKIP)
+            .map(|choice| choice.label.clone());
 
         OverlayPopup::new()
             .on_close(move |_| close.dismiss_prompt())
@@ -76,7 +80,7 @@ impl Component for UpdatePromptOverlay {
                                 label()
                                     .text(prompt.question.clone())
                                     .font_size(text_size(12.))
-                                    .max_lines(4)
+                                    .max_lines(14)
                                     .width(Size::fill())
                                     .color(colors::fg_secondary()),
                             )
@@ -86,6 +90,14 @@ impl Component for UpdatePromptOverlay {
                                     .width(Size::fill())
                                     .main_align(Alignment::End)
                                     .spacing(8.)
+                                    .maybe_child(skip_label.map(|text| {
+                                        Button::new()
+                                            .ghost()
+                                            .on_press(move |_| {
+                                                skip.answer_prompt(Answer::new(UPDATE_CHOICE_SKIP))
+                                            })
+                                            .text(text)
+                                    }))
                                     .child(
                                         Button::new()
                                             .secondary()

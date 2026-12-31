@@ -14,6 +14,9 @@ pub mod console;
 /// The launcher's own crates given an explicit directive rather than falling
 /// back to the base level
 const APP_TARGETS: &[&str] = &[
+    "brthrhd",
+    "brthrhd_cli",
+    "brthrhd_reincarnated",
     "oneclient_app",
     "oneclient_auth",
     "oneclient_cluster",

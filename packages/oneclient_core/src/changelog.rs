@@ -3,8 +3,7 @@ use oneclient_common::paths;
 use oneclient_net::RequestClient;
 use oneclient_net::{EtagPolicy, fetch_cached};
 
-const CHANGELOG_URL: &str =
-    "https://github.com/Polyfrost/OneLauncher/releases/latest/download/changelog.json";
+use brthrhd::update::CHANGELOG_URL;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 pub struct ChangelogEntry {

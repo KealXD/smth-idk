@@ -6,17 +6,17 @@ resolver = "3"
 
 [workspace.package]
 authors = [
-  "Polyfrost",
+  "KealXD",
   "Polyfrost Contributors",
 ]
-documentation = "https://github.com/Polyfrost/OneLauncher"
+documentation = "https://github.com/KealXD/smth-idk"
 edition = "2024"
-homepage = "https://polyfrost.org/projects/oneclient"
+homepage = "https://github.com/KealXD/smth-idk"
 license = "GPL-3.0-only"
 readme = "README.md"
-repository = "https://github.com/Polyfrost/OneLauncher"
+repository = "https://github.com/KealXD/smth-idk"
 rust-version = "1.97"
-version = "2.16.1"
+version = "1.0.0"
 
 [workspace.dependencies]
 # core

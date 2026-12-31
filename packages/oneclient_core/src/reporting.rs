@@ -41,26 +41,20 @@ fn drop_opted_out_breadcrumbs(breadcrumb: Breadcrumb) -> Option<Breadcrumb> {
 }
 
 pub fn init(enabled: bool) -> Option<ClientInitGuard> {
-    if oneclient_common::consent::declined() {
-        tracing::debug!("crash reporting disabled: terms and privacy policy declined");
+    let Some(dsn) = SENTRY_DSN else {
         return None;
-    }
+    };
 
     if !enabled {
         tracing::debug!("crash reporting disabled by settings");
         return None;
     }
 
-    if cfg!(debug_assertions) && option_env!("ONECLIENT_SENTRY_DSN").is_none() {
-        tracing::debug!("crash reporting skipped: debug build without an explicit DSN");
-        return None;
-    }
-
     oneclient_net::install_crypto_provider();
     let guard = sentry::init((
-        SENTRY_DSN,
+        dsn,
         ClientOptions::new()
-            .release(format!("oneclient@{}", env!("CARGO_PKG_VERSION")))
+            .release(format!("brthrhd-reincarnated@{}", env!("CARGO_PKG_VERSION")))
             .environment(ENVIRONMENT)
             .attach_stacktrace(true)
             .send_default_pii(false)

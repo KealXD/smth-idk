@@ -15,5 +15,6 @@ pub mod modrinth;
 pub mod name_colours;
 pub mod party;
 pub mod settings;
+pub mod update;
 pub mod vconfig;
 pub mod version;
