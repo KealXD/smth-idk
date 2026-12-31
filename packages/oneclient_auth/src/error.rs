@@ -70,7 +70,7 @@ pub enum MinecraftAuthError {
         redirect: Option<String>,
     },
     /// Retrying cannot fix this only a fresh interactive sign-in can
-    #[error("Microsoft rejected the saved sign-in ({error})")]
+    #[error("the saved sign-in was rejected ({error})")]
     RefreshTokenRevoked { error: String },
     #[error(
         "The sign-in service returned an error (HTTP {status_code}) during step {step:?}. Please wait a moment and try again."
@@ -135,7 +135,7 @@ pub enum AuthError {
     InvalidOfflineUsername { reason: String },
 
     #[error(
-        "Your Microsoft sign-in for {username} has expired. Sign in to it again in Settings > Accounts."
+        "Your sign-in for {username} has expired. Sign in to it again in Settings > Accounts."
     )]
     SessionExpired { username: String },
 

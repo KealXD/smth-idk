@@ -2,6 +2,7 @@
 //!
 //! Nothing in here draws anything; the pages are in `oneclient_app::brthrhd`.
 
+pub mod authlib;
 pub mod bundled;
 pub mod cosmetics;
 pub mod emotes;

@@ -9,8 +9,9 @@ use tokio::sync::{Mutex, MutexGuard};
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-use crate::data::{LoginPageCopy, MicrosoftLoginSession, MinecraftAccount};
+use crate::data::{DeviceCodeLogin, LoginPageCopy, MicrosoftLoginSession, MinecraftAccount};
 use crate::error::{AuthError, AuthResult, MinecraftAuthError, MinecraftAuthStep};
+use crate::ely;
 use crate::msa::{self, PendingBrowserLogin};
 use crate::store::{self, CredentialsStore};
 
@@ -32,6 +33,9 @@ pub struct AuthService {
     store: Mutex<CredentialsStore>,
     /// Keyed by CSRF state token
     pending_logins: Mutex<HashMap<String, PendingLogin>>,
+    /// Ely.by sign-ins under way, by device code
+    ely_logins: StdMutex<HashMap<String, CancellationToken>>,
+    ely_server: String,
     /// Serialises token renewal per account Microsoft rotates the refresh token
     /// on every use so concurrent renewals would sign the account out
     refresh_guards: StdMutex<HashMap<Uuid, Arc<Mutex<()>>>>,
@@ -94,6 +98,8 @@ impl AuthService {
         Self {
             store: Mutex::new(store),
             pending_logins: Mutex::new(HashMap::new()),
+            ely_logins: StdMutex::new(HashMap::new()),
+            ely_server: ely::ACCOUNT_SERVER.to_owned(),
             refresh_guards: StdMutex::new(HashMap::new()),
             renewal_failures: StdMutex::new(HashMap::new()),
             net,
@@ -236,6 +242,53 @@ impl AuthService {
         login.browser = None;
     }
 
+    /// Asks Ely.by for a code. The player confirms it in the browser while [`Self::finish_elyby_login`] waits.
+    #[tracing::instrument(skip_all)]
+    pub async fn begin_elyby_login(&self) -> AuthResult<DeviceCodeLogin> {
+        let login = ely::begin(self.net.http(), &self.ely_server).await?;
+        self.ely_logins
+            .lock()
+            .expect("Ely.by login registry poisoned")
+            .insert(login.device_code.clone(), CancellationToken::new());
+        Ok(login)
+    }
+
+    #[tracing::instrument(skip_all)]
+    pub async fn finish_elyby_login(&self, login: DeviceCodeLogin) -> AuthResult<MinecraftAccount> {
+        let cancel = self
+            .ely_logins
+            .lock()
+            .expect("Ely.by login registry poisoned")
+            .get(&login.device_code)
+            .cloned()
+            .ok_or(AuthError::LoginCancelled)?;
+        let result = tokio::select! {
+            biased;
+            () = cancel.cancelled() => Err(AuthError::LoginCancelled),
+            res = ely::finish(self.net.http(), &self.ely_server, &login) => res.map_err(AuthError::from),
+        };
+        self.ely_logins
+            .lock()
+            .expect("Ely.by login registry poisoned")
+            .remove(&login.device_code);
+        if cancel.is_cancelled() {
+            return Err(AuthError::LoginCancelled);
+        }
+        let account = result?;
+        tracing::info!(username = %account.username, "Ely.by login succeeded");
+        self.store().await.commit_account(account).await
+    }
+
+    pub fn cancel_elyby_login(&self, device_code: &str) {
+        let logins = self
+            .ely_logins
+            .lock()
+            .expect("Ely.by login registry poisoned");
+        if let Some(cancel) = logins.get(device_code) {
+            cancel.cancel();
+        }
+    }
+
     #[tracing::instrument(skip(self), fields(username = %username))]
     pub async fn add_offline_account(&self, username: String) -> AuthResult<MinecraftAccount> {
         self.store()
@@ -354,7 +407,7 @@ impl AuthService {
                 username: existing.username,
             });
         }
-        if !existing.is_microsoft()
+        if existing.is_offline()
             || (!force && !existing.needs_sign_in() && !existing.is_expired())
         {
             return Ok(existing);
@@ -370,7 +423,7 @@ impl AuthService {
                 username: existing.username,
             });
         }
-        if !existing.is_microsoft()
+        if existing.is_offline()
             || (!force && !existing.needs_sign_in() && !existing.is_expired())
         {
             return Ok(existing);
@@ -380,8 +433,12 @@ impl AuthService {
             return Err(err.into());
         }
 
-        tracing::info!(username = %existing.username, "renewing Microsoft access token");
-        let result = msa::refresh_microsoft_account(self.net.http(), &existing).await;
+        tracing::info!(username = %existing.username, kind = ?existing.kind, "renewing access token");
+        let result = if existing.is_elyby() {
+            ely::refresh(self.net.http(), &self.ely_server, &existing).await
+        } else {
+            msa::refresh_microsoft_account(self.net.http(), &existing).await
+        };
         self.note_renewal(id, &result);
         match result {
             Ok(refreshed) => {
@@ -453,7 +510,7 @@ impl AuthService {
             .await
             .users
             .values()
-            .filter(|a| a.is_microsoft() && !a.needs_sign_in() && a.is_expired())
+            .filter(|a| !a.is_offline() && !a.needs_sign_in() && a.is_expired())
             .map(|a| a.id)
             .collect();
 
@@ -614,6 +671,56 @@ mod tests {
                 MinecraftAuthError::BrowserLoginNotFound
             ))
         ));
+    }
+
+    #[tokio::test]
+    async fn an_ely_account_is_renewed_by_ely() {
+        let dir = std::env::temp_dir().join(format!("oneclient-auth-ely-test-{}", Uuid::new_v4()));
+        oneclient_common::paths::set_launcher_dir(dir.clone());
+        let (url, asked) = ely::tests::server(vec![
+            (200, r#"{"access_token":"new","expires_in":86399}"#),
+            (200, r#"{"id":"ffc8fdc95824509e8a57c99b940fb996","name":"Renamed"}"#),
+        ])
+        .await;
+        let mut account = crate::offline::offline_account("ErickSkrauch".to_string());
+        account.id = Uuid::parse_str("ffc8fdc95824509e8a57c99b940fb996").unwrap();
+        account.kind = crate::data::AccountKind::Elyby;
+        account.refresh_token = "ref".into();
+        account.expires = chrono::DateTime::UNIX_EPOCH;
+        let id = account.id;
+        let mut store = CredentialsStore::default();
+        store.users.insert(id, account);
+        store.default_user = Some(id);
+        let (events, _rx) = EventBus::channel();
+        let mut service = AuthService::with_store(
+            store,
+            RequestClient::new(NetConfig::default()).unwrap(),
+            events,
+        );
+        service.ely_server = url;
+        let renewed = service.account_for_launch(id).await.unwrap();
+        assert_eq!((renewed.access_token.as_str(), renewed.username.as_str()), ("new", "Renamed"));
+        assert_eq!(asked.lock().unwrap().len(), 2);
+        // it's kept, and good for the next launch
+        assert_eq!(service.account_for_launch(id).await.unwrap().access_token, "new");
+        assert_eq!(asked.lock().unwrap().len(), 2);
+        assert!(!service.has_microsoft_account().await);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn an_ely_sign_in_can_be_cancelled() {
+        let (events, _rx) = EventBus::channel();
+        let mut service = service(events);
+        let (url, _) = ely::tests::server(vec![(200, r#"{"device_code":"dev","user_code":"A","verification_uri":"u","expires_in":600,"interval":5}"#)]).await;
+        service.ely_server = url;
+        let login = service.begin_elyby_login().await.unwrap();
+        let (result, ()) = tokio::join!(service.finish_elyby_login(login.clone()), async {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            service.cancel_elyby_login(&login.device_code);
+        });
+        assert!(matches!(result, Err(AuthError::LoginCancelled)));
+        assert!(service.ely_logins.lock().unwrap().is_empty());
     }
 
     fn signed_out_service() -> (AuthService, Uuid) {

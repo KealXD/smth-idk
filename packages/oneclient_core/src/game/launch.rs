@@ -640,6 +640,25 @@ async fn start(
         &brthrhd.performance,
         brthrhd::jvm::Machine::this(java.major),
     );
+    // the game only talks to Mojang unless it's told otherwise
+    if account.is_elyby() {
+        let cache = paths::caches_dir()?.join("brthrhd");
+        match brthrhd::authlib::arguments(&state.services.requester, &cache).await {
+            Ok(args) => {
+                jvm_args.splice(0..0, args);
+            }
+            Err(err) => {
+                tracing::warn!(cluster_id, error = %err, "launching without authlib-injector");
+                events
+                    .notify("Ely.by won't work in this game")
+                    .body(format!(
+                        "Couldn't get authlib-injector: {err}. Singleplayer works, but not skins and servers that check accounts."
+                    ))
+                    .error()
+                    .send();
+            }
+        }
+    }
     if let Some((loader, outcome)) = &own_mods {
         brthrhd::launch::add_mods_arguments(*loader, &outcome.add, &mut jvm_args);
     }
