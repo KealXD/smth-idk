@@ -20,6 +20,7 @@ version = "2.16.1"
 
 [workspace.dependencies]
 # core
+brthrhd = {path = "./packages/brthrhd"}
 oneclient_auth = {path = "./packages/oneclient_auth"}
 oneclient_cli = {path = "./packages/oneclient_cli"}
 oneclient_cluster = {path = "./packages/oneclient_cluster"}
@@ -142,6 +143,7 @@ percent-encoding = {version = "=2.3.2"}
 url = {version = "=2.5.8", features = ["serde"]}
 uuid = {version = "=1.26.1", features = ["serde", "v4"]}
 windows-sys = {version = "=0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem"]}
+zip = {version = "=9.10.1", default-features = false, features = ["deflate"]}
 
 # util (codegen/macro)
 anyhow = {version = "=1.0.104"}
