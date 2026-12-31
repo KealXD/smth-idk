@@ -240,6 +240,30 @@ pub fn split_custom_args(raw: &str) -> Vec<String> {
     args
 }
 
+/// What sends the game straight to a server. Versions that know quick play say so in their arguments.
+#[must_use]
+pub fn join_server_arguments(args: Option<&[Argument]>, server: &str) -> Vec<String> {
+    const QUICK_PLAY: &str = "--quickPlayMultiplayer";
+    let quick_play = args.unwrap_or_default().iter().any(|arg| match arg {
+        Argument::Normal(value) => value == QUICK_PLAY,
+        Argument::Ruled { value, .. } => match value {
+            ArgumentValue::Single(value) => value == QUICK_PLAY,
+            ArgumentValue::Many(values) => values.iter().any(|value| value == QUICK_PLAY),
+        },
+    });
+    if quick_play {
+        return vec![QUICK_PLAY.to_owned(), server.to_owned()];
+    }
+    let (host, port) = match server.rsplit_once(':') {
+        // an IPv6 address on its own has colons too
+        Some((host, port)) if port.parse::<u16>().is_ok() && (!host.contains(':') || host.ends_with(']')) => {
+            (host, port)
+        }
+        _ => (server, "25565"),
+    };
+    ["--server", host, "--port", port].map(str::to_owned).to_vec()
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn minecraft_arguments(
     args: Option<&[Argument]>,
@@ -1496,5 +1520,22 @@ mod tests {
             "pre-1.6",
             &args("Player token --gameDir /game --tweakClass custom.Tweaker")
         ));
+    }
+
+    #[test]
+    fn joining_a_server() {
+        let modern = [Argument::Ruled {
+            rules: Vec::new(),
+            value: ArgumentValue::Many(vec!["--quickPlayMultiplayer".into(), "${quickPlayMultiplayer}".into()]),
+        }];
+        assert_eq!(join_server_arguments(Some(&modern), "a.example:1"), ["--quickPlayMultiplayer", "a.example:1"]);
+        for (server, host, port) in [
+            ("a.example", "a.example", "25565"),
+            ("a.example:77", "a.example", "77"),
+            ("::1", "::1", "25565"),
+            ("[::1]:77", "[::1]", "77"),
+        ] {
+            assert_eq!(join_server_arguments(None, server), ["--server", host, "--port", port]);
+        }
     }
 }

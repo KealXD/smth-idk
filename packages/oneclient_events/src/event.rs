@@ -295,6 +295,8 @@ pub enum ChatEvent {
 pub enum Signal {
     ClustersChanged,
     JavaChanged,
+    /// The core changed the settings itself
+    SettingsChanged,
     /// Initial background sync finished
     SyncComplete,
 }

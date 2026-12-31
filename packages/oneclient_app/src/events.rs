@@ -167,8 +167,15 @@ impl EventPump {
         let mut chat_events: Vec<ChatEvent> = Vec::new();
         let mut presence: Vec<(uuid::Uuid, bool)> = Vec::new();
 
+        let launcher = crate::launcher::state().ok();
         for event in batch {
+            if let (Event::Game(game), Some(launcher)) = (&event, &launcher) {
+                launcher.additions.game_event(game);
+            }
             match event {
+                Event::Signal(Signal::SettingsChanged) => {
+                    self.actions.refresh_settings_from_core();
+                }
                 Event::Chat(ChatEvent::PresenceChanged { player, online }) => {
                     presence.push((player, online));
                 }
@@ -678,6 +685,7 @@ pub async fn start_launcher(
         state.services.events.clone(),
     );
     oneclient_core::run_startup_tasks(&state);
+    oneclient_core::additions::Additions::start(&state);
 
     let data_dir = oneclient_common::paths::data_dir()
         .map(|p| p.display().to_string())

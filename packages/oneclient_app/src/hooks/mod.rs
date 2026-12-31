@@ -111,6 +111,7 @@ pub use queries::{GraphicsBackendQuery, use_graphics_backend, use_has_game_optio
 pub use queries::{
     BundleOverridesQuery, BundlesWithStatusQuery, ClusterContentQuery, ClusterSchematicsQuery,
 };
+pub(crate) use queries::account_added;
 pub(crate) use queries::{
     UNCREATED_CLUSTER, bundle_plan, bundle_taken, pkg_key, shared_mod_keys, toggle_keys,
 };

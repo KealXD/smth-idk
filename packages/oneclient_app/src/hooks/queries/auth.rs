@@ -131,6 +131,9 @@ pub fn try_account(query: &UseQuery<AccountQuery>) -> Option<MinecraftAccount> {
 }
 
 pub async fn invalidate_auth_queries(account_id: Option<Uuid>) {
+    if let Ok(state) = crate::launcher::state() {
+        oneclient_core::additions::accounts_changed(&state).await;
+    }
     QueriesStorage::<ListAccountsQuery>::invalidate_matching(ListAccountsKeys).await;
     for fallback in [false, true] {
         QueriesStorage::<DefaultAccountQuery>::invalidate_matching(DefaultAccountKeys { fallback })
@@ -139,6 +142,12 @@ pub async fn invalidate_auth_queries(account_id: Option<Uuid>) {
     if let Some(id) = account_id {
         QueriesStorage::<AccountQuery>::invalidate_matching(AccountKeys { id }).await;
     }
+}
+
+/// What there is to do when an account was signed in to outside of the mutations here
+pub(crate) async fn account_added(account: &MinecraftAccount) {
+    invalidate_auth_queries(Some(account.id)).await;
+    notify_account_added(account).await;
 }
 
 async fn notify_account_added(account: &MinecraftAccount) {

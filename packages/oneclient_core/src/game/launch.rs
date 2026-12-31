@@ -534,6 +534,9 @@ async fn start(
     }
 
     let brthrhd = state.settings.read().brthrhd.clone();
+    state
+        .additions
+        .plays(cluster_id, account.id.simple().to_string());
     let own_mods = crate::game::own_mods::add_to_launch(
         &state.services,
         &brthrhd,
@@ -597,6 +600,10 @@ async fn start(
         profile.force_fullscreen,
         profile.game_args.as_deref(),
     );
+    if let Some(server) = state.games.join(cluster_id) {
+        let known = arg_map.get(&ArgumentType::Game).map(Vec::as_slice);
+        mc_args.extend(arguments::join_server_arguments(known, &server));
+    }
 
     let mut classpaths = arguments::classpaths(
         &libraries,

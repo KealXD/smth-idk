@@ -150,6 +150,7 @@ pub struct GameProcessManager {
     dirs: Mutex<HashMap<i64, PathBuf>>,
     syncs: Mutex<HashMap<i64, [PathBuf; 2]>>,
     natives: Mutex<HashMap<i64, PathBuf>>,
+    joins: Mutex<HashMap<i64, String>>,
     launching: tokio::sync::Mutex<()>,
 }
 
@@ -236,6 +237,33 @@ impl GameProcessManager {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .remove(&cluster_id);
+    }
+
+    /// Where a running game keeps its files
+    pub fn dir(&self, cluster_id: i64) -> Option<PathBuf> {
+        self.dirs
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&cluster_id)
+            .cloned()
+    }
+
+    /// The server the next launch of this cluster goes straight to, or `None` for the title screen
+    /// Set before every launch, so one that failed leaves nothing behind for the next
+    pub fn set_join(&self, cluster_id: i64, server: Option<String>) {
+        let mut joins = self.joins.lock().unwrap_or_else(PoisonError::into_inner);
+        match server {
+            Some(server) => joins.insert(cluster_id, server),
+            None => joins.remove(&cluster_id),
+        };
+    }
+
+    pub fn join(&self, cluster_id: i64) -> Option<String> {
+        self.joins
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&cluster_id)
+            .cloned()
     }
 
     pub fn set_natives(&self, cluster_id: i64, dir: PathBuf) {

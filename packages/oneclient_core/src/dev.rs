@@ -274,6 +274,11 @@ pub async fn ephemeral_state() -> LauncherResult<Arc<LauncherState>> {
     ));
 
     let clusters = crate::clusters::ClusterManager::new(services.db.clone());
+    let additions = crate::additions::Additions::new(
+        Arc::clone(&auth),
+        services.requester.http().clone(),
+        settings.brthrhd.clone(),
+    )?;
 
     let java = oneclient_java::JavaService::new(
         Arc::new(crate::java_store::SqlJavaStore::new(services.db.clone())),
@@ -293,6 +298,7 @@ pub async fn ephemeral_state() -> LauncherResult<Arc<LauncherState>> {
         images: crate::images::ImageCacheStore::new(),
         games: crate::game::GameProcessManager::new(),
         discord: oneclient_discord::DiscordRpc::spawn(false),
+        additions,
     }))
 }
 

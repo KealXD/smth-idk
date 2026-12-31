@@ -4,6 +4,7 @@
 pub mod dev;
 
 pub mod accounts;
+pub mod additions;
 pub mod bisect;
 pub mod busy;
 pub mod changelog;

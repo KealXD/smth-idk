@@ -5,6 +5,7 @@
 
 mod account_prompt;
 mod assets;
+mod brthrhd;
 pub mod chat;
 mod components;
 pub mod crash_report;

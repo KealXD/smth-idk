@@ -1,6 +1,7 @@
 use freya::prelude::*;
 use oneclient_auth::MinecraftAccount;
 
+use crate::brthrhd::elyby::{ElybyLogin, use_elyby_login};
 use crate::components::{Avatar, Button, Icon, IconType, use_microsoft_login};
 use crate::hooks::{try_default_account, use_current_account};
 use crate::i18n::t;
@@ -17,6 +18,7 @@ impl Component for OnboardingAccount {
     fn render(&self) -> impl IntoElement {
         let account_query = use_current_account();
         let msa = use_microsoft_login();
+        let ely = use_elyby_login();
 
         let account = try_default_account(&account_query);
         let has_account = account.is_some();
@@ -33,7 +35,7 @@ impl Component for OnboardingAccount {
                 Some(account) => account_preview(account).into_element(),
                 None => {
                     let start = msa.clone();
-                    sign_in_card(msa.pending, msa.error.clone(), move |_| start.start())
+                    sign_in_card(msa.pending, msa.error.clone().or_else(|| ely.error()), ely, move |_| start.start())
                         .into_element()
                 }
             })
@@ -54,6 +56,7 @@ impl Component for OnboardingAccount {
             .height(Size::fill())
             .child(page)
             .maybe_child(msa.popup())
+            .maybe_child(ely.popup())
     }
 }
 
@@ -97,6 +100,7 @@ fn account_preview(account: &MinecraftAccount) -> impl IntoElement {
 fn sign_in_card(
     pending: bool,
     error: Option<String>,
+    ely: ElybyLogin,
     on_add: impl FnMut(Event<PressEventData>) + 'static,
 ) -> impl IntoElement {
     rect()
@@ -115,6 +119,15 @@ fn sign_in_card(
                 } else {
                     t("oneclient.onboarding.account.add")
                 }),
+        )
+        .child(
+            Button::new()
+                .secondary()
+                .large()
+                .enabled(!ely.pending())
+                .on_press(move |_| ely.start())
+                .child(Icon::new(IconType::Globe01).size(16.))
+                .text(t("brthrhd.elyby.add")),
         )
         .maybe_child(error.map(|message| {
             rect()

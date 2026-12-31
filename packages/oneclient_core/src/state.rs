@@ -40,6 +40,7 @@ pub struct LauncherState {
     pub images: ImageCacheStore,
     pub games: crate::game::GameProcessManager,
     pub discord: DiscordRpc,
+    pub additions: crate::additions::Additions,
 }
 
 impl LauncherServices {
@@ -95,6 +96,11 @@ impl LauncherState {
         let discord = DiscordRpc::spawn(settings.discord_enabled);
 
         let clusters = ClusterManager::new(services.db.clone());
+        let additions = crate::additions::Additions::new(
+            Arc::clone(&auth),
+            services.requester.http().clone(),
+            settings.brthrhd.clone(),
+        )?;
 
         let state = Arc::new(Self {
             services,
@@ -108,6 +114,7 @@ impl LauncherState {
             images: ImageCacheStore::new(),
             games: crate::game::GameProcessManager::new(),
             discord,
+            additions,
         });
 
         Ok(state)

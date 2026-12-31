@@ -152,6 +152,7 @@ impl Actions {
             let discord_enabled = loaded.discord_enabled;
             *state.settings.write() = loaded.clone();
             state.discord.set_enabled(discord_enabled);
+            oneclient_core::additions::settings_changed(&state);
 
             let mut guard = station.clone().write_channel(AppChannel::Settings);
             guard.settings.settings = loaded;
@@ -186,9 +187,14 @@ impl Actions {
         let state = launcher::state().ok()?;
         let updated = {
             let mut lock = state.settings.write();
+            let before = lock.brthrhd.clone();
             mutate(&mut lock);
-            lock.clone()
+            (lock.clone(), lock.brthrhd != before)
         };
+        let (updated, ours) = updated;
+        if ours {
+            oneclient_core::additions::settings_changed(&state);
+        }
 
         let mut guard = self.station.clone().write_channel(AppChannel::Settings);
         guard.settings.settings = updated.clone();
