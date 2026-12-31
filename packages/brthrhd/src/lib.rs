@@ -5,6 +5,7 @@
 pub mod alternate;
 pub mod authlib;
 pub mod bundled;
+pub mod cape;
 pub mod cosmetics;
 pub mod emotes;
 pub mod figure;

@@ -28,7 +28,7 @@ const BUTTON_HEIGHT: f32 = 58.;
 const ICON: f32 = 68.;
 
 /// Every instance, the last played first, and the one that is picked
-fn use_picked() -> (Vec<Cluster>, Option<Cluster>, State<Option<i64>>) {
+pub(in crate::brthrhd) fn use_picked() -> (Vec<Cluster>, Option<Cluster>, State<Option<i64>>) {
     let clusters = sort_clusters_for_home(settled_or_loading(&use_clusters()).unwrap_or_default());
     let mut active = use_active_cluster_id();
     let picked = active.read().and_then(|id| clusters.iter().find(|c| c.id == id)).or(clusters.first()).cloned();

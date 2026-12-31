@@ -1,108 +1,43 @@
 <div align="center">
 
-<img src=".github/media/RepoBanner.png" alt="Repository Banner" />
+<img src="packages/brthrhd/assets/art/emblem-normal.png" alt="Brthrhd --Reincarnated--" width="140" />
 
-# OneClient  |  OneLauncher
-The monorepo containing the code for OneLauncher, OneClient, and their core backend.
+# Brthrhd --Reincarnated--
 
-OneClient is a Minecraft client featuring fully 100% open-source components, offering many packaged and pre-configured mods in one click.
+A Minecraft launcher for playing together: friends, parties and chat, cosmetics everyone can see, and mods that are
+set up for you.
 
 </div>
 
-## Installing
+This is the BRTHRHD Client rebuilt on top of [OneClient](https://github.com/Polyfrost/OneLauncher). The features it adds are
+listed in [docs/PORT.md](docs/PORT.md).
 
-You can install the latest release of OneClient from our website: [https://polyfrost.org/projects/oneclient](https://polyfrost.org/projects/oneclient)
-as well as our [GitHub releases](https://github.com/Polyfrost/OneLauncher/releases/latest).
+> **Still being put together.** There is no release yet. Until there is, use the
+> [BRTHRHD Client](https://github.com/KealXD/Fork-of-Freesm-onecleint-idk-what-i-did).
 
-| Windows (x86_64 & ARM64) | macOS (Intel & Apple Silicon) | Linux (x86_64)                                          |
-|--------------------------|-------------------------------|---------------------------------------------------------|
-| Installer 🔄      | DMG 🔄                        | AppImage 🔄                                             |
-|                  | App Bundle 🔄                 | DEB                                                     |
-|                  |                               | RPM                                                     |
-|                  |                               | *[RPM (COPR)](https://copr.fedorainfracloud.org/coprs/polyfrost/OneClient/) 🔄 |
-|                  |                               | [AUR](https://aur.archlinux.org/packages/oneclient-bin)|
-|                  |                               | Flatpak|
+## The old version
 
-> 🔄 = Has support for autoupdating built-in
+The BRTHRHD Client (the one based on FreesmLauncher) can still be used. **Settings → Alternate Version** starts it, or gets it
+for you first if it isn't installed. Both can be installed side by side; each keeps its own instances and settings.
 
-<details>
+## Building
 
-<summary><h3>Flatpak Installation</h3></summary>
-
-On most big distros, you can just double-click the .flatpak file to install it. You can also:
-1. First, navigate to the folder the .flatpak was downloaded in: (e.g. Downloads)
-```
-cd Downloads
-```
-2. You can then install the package: (change filename with the one you downloaded)
-```
-flatpak install ./OneClient_2.11.0_linux_x86_64.flatpak 
-```
-</details>
-<details>
-
-<summary><h3>COPR Installation</h3></summary>
-
-On supported distributions (RHEL, Fedora, etc.), you can make use of the Fedora COPR instead of using the AppImage or manually installing the RPM file.
-1. First, you have to enable the repository:
-```
-sudo dnf copr enable polyfrost/OneClient
-```
-2. You can then install the package:
-```
-sudo dnf install oneclient-bin
-```
-
-</details>
-
-## Contributing
-
-We welcome contributions! Please read our [contributing guidelines](CONTRIBUTING.md) before getting started.
-
-
-### Requirements
-
-The project targets **Rust 1.97** or later. You can install Rust via [rustup](https://rustup.rs/).
-
-
-### Building & Running
+You need [Rust](https://rustup.rs/) 1.97 or later.
 
 ```sh
-# Run the app
+# Run it
 cargo run -p oneclient_app
 
-# Build a release binary
+# Build a release
 cargo build -p oneclient_app --release
 ```
 
+The bundled mods are in [`mods/`](mods) with their sources, and the party server is in [`party-server/`](party-server).
 
-### Packaging / Releasing
+## Credits and licence
 
-Installers are produced with [**cargo-packager**](https://github.com/crabnebula-dev/cargo-packager)
-(the standalone bundler spun out of the Tauri bundler). Config lives in
-[`packages/oneclient_app/Cargo.toml`](./packages/oneclient_app/Cargo.toml) under
-`[package.metadata.packager]`.
-
-```sh
-cargo install cargo-packager --locked
-
-# Build the binary, then bundle it for the current OS:
-cargo build --release -p oneclient_app
-cargo packager --release -p oneclient_app --formats <targets>
-#   Windows: nsis      macOS: app,dmg      Linux: deb,appimage
-```
-
-
-### Versioning
-
-The workspace shares a single version, defined in the root [`Cargo.toml`](./Cargo.toml) under `[workspace.package]`.
-
-Versions and release notes come from [Knope](https://knope.tech) change files in [`.changeset/`](./.changeset).
-Add one per user-facing change with `knope document-change` (installed via `cargo install knope`). The
-`OneClient Release Build` workflow consumes them, bumps the version, writes [`CHANGELOG.md`](./CHANGELOG.md),
-and uses the new entry as the GitHub release body, which is what the launcher's changelog page shows.
-
-
-## Code signing
-
-This program uses free code signing provided by [SignPath.io](https://signpath.io?utm_source=foundation&utm_medium=github&utm_campaign=0install), and a certificate by the [SignPath Foundation](https://signpath.org?utm_source=foundation&utm_medium=github&utm_campaign=0install). We thank them very much to their contributions to OSS software!
+- Based on [OneLauncher / OneClient](https://github.com/Polyfrost/OneLauncher) by Polyfrost and contributors. This is a
+  separate project: it isn't made, supported or endorsed by Polyfrost.
+- GPL-3.0, like the project it is based on: see [LICENSE](LICENSE), and [ATTRIBUTION.md](ATTRIBUTION.md) for everything
+  else that is used.
+- Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

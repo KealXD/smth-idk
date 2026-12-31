@@ -13,7 +13,7 @@ mod preview;
 mod stage;
 
 pub use lit::{Camera, LitFigure, Place, Pose};
-pub use math::{Mat, Vec3};
+pub use math::{Mat, Vec3, vec3};
 pub use picture::Picture;
 pub use plain_skin::plain_skin;
 pub use preview::{Preview, View};

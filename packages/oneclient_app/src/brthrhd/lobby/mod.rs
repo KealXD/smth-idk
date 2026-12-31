@@ -1,5 +1,5 @@
 //! The first page: you and your party, the instance to play and the button to start it
-mod play;
+pub(in crate::brthrhd) mod play;
 mod servers;
 mod stage;
 

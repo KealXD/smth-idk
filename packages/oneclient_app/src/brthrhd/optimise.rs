@@ -334,9 +334,10 @@ fn option(
                 .child(rect().padding(Gaps::new(0., 0., 0., 26.)).child(muted(about, 11.5))),
         )
         .maybe_child(status.map(|(text, ink)| {
-            rect().width(Size::px(180.)).cross_align(Alignment::End).child(
+            rect().width(Size::px(180.)).child(
                 label()
                     .text(text)
+                    .width(Size::fill())
                     .max_lines(2)
                     .text_overflow(TextOverflow::Ellipsis)
                     .text_align(TextAlign::Right)

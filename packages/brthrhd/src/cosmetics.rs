@@ -422,6 +422,47 @@ impl settings::Cosmetics {
     }
 }
 
+/// How long a quickhack can black out a screen
+pub const HACK_SECONDS: [u32; 6] = [1, 2, 3, 5, 8, 10];
+
+static LOADOUT: LazyLock<Value> = LazyLock::new(|| {
+    let json = crate::bundled::get("cosmetics/loadout.json").expect("bundled by build.rs");
+    serde_json::from_slice(json).expect("a file of ours")
+});
+
+/// The words about something to wear, shared with the screen in the game
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct Words {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub about: String,
+    pub traits: Vec<String>,
+}
+
+#[must_use]
+pub fn words(slot: Slot, id: &str) -> Words {
+    let words = &LOADOUT["items"][slot.key()][id];
+    Words::deserialize(words).unwrap_or_default()
+}
+
+/// What a place on the body is called, and a line about it
+#[must_use]
+pub fn place_words(slot: Slot) -> (&'static str, &'static str) {
+    let about = &LOADOUT["slots"][slot.key()];
+    let text = |key: &str| about[key].as_str().unwrap_or_default();
+    (text("name"), text("caption"))
+}
+
+/// The picture of something to wear, as a PNG
+#[must_use]
+pub fn icon(slot: Slot, id: &str) -> Option<&'static [u8]> {
+    crate::bundled::get(&format!("cosmetics/textures/loadout/{}/{id}.png", slot.key()))
+}
+
+/// What `mod_for` knows, to be read by people
+pub const SUPPORTED_VERSIONS: &str = "Minecraft 1.21.11 and 26.1\u{2013}26.4 with Fabric or Quilt";
+
 /// Is the mod in this game, going by the config we gave it?
 #[must_use]
 pub fn in_game(game_dir: &Path) -> bool {
@@ -466,7 +507,7 @@ pub fn prepare(game: Game<'_>, mods: &[Mod], wardrobe: &Wardrobe, settings: &Set
     let mc = game.mc_version;
     let Some(which) = mod_for(mc) else {
         return Outcome::only_say(format!(
-            "BRTHRHD Cosmetics: not available for Minecraft {mc} yet (Minecraft 1.21.11 and 26.1–26.4 with Fabric or Quilt)."
+            "BRTHRHD Cosmetics: not available for Minecraft {mc} yet ({SUPPORTED_VERSIONS})."
         ));
     };
     let jar = match cache.bundled(which) {
@@ -509,6 +550,19 @@ mod tests {
 
     fn cape(width: u32, shade: u8) -> RgbaImage {
         RgbaImage::from_pixel(width, width / 2, image::Rgba([shade, 20, 30, 255]))
+    }
+
+    #[test]
+    fn everything_has_words_and_a_picture() {
+        for item in CATALOGUE.iter() {
+            let words = words(item.slot, &item.id);
+            assert!(!words.kind.is_empty() && !words.about.is_empty(), "{}", item.id);
+            assert!(icon(item.slot, &item.id).is_some_and(|png| png.starts_with(b"\x89PNG")), "{}", item.id);
+        }
+        for slot in Slot::ALL {
+            let (name, caption) = place_words(slot);
+            assert!(!name.is_empty() && !caption.is_empty());
+        }
     }
 
     #[test]

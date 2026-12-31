@@ -116,6 +116,39 @@ impl Picture {
         RgbaImage::from_raw(self.width as u32, self.height as u32, bytes.collect()).expect("four bytes a pixel")
     }
 
+    /// The part that can't be seen through, in one colour that keeps a little of its light and shade. With it comes where
+    /// that part was. None when there is nothing of it.
+    pub fn tinted(&self, [r, g, b]: [u8; 3]) -> Option<(Self, (usize, usize))> {
+        const SOLID: u32 = 200;
+        let (mut left, mut right, mut top, mut bottom) = (self.width, 0, self.height, 0);
+        for (y, row) in self.pixels.chunks_exact(self.width.max(1)).enumerate().step_by(2) {
+            let solid = |p: &u32| alpha(*p) >= SOLID;
+            if let (Some(first), Some(last)) = (row.iter().position(solid), row.iter().rposition(solid)) {
+                (left, right) = (left.min(first), right.max(last));
+                (top, bottom) = (top.min(y), y);
+            }
+        }
+        if left > right {
+            return None;
+        }
+        let (left, top) = (left.saturating_sub(2), top.saturating_sub(2));
+        let (right, bottom) = ((right + 3).min(self.width), (bottom + 3).min(self.height));
+        let mut out = Self::new(right - left, bottom - top);
+        for (y, line) in out.pixels.chunks_exact_mut(right - left).enumerate() {
+            let from = &self.pixels[(top + y) * self.width + left..];
+            for (to, &p) in line.iter_mut().zip(from) {
+                let a = alpha(p);
+                if a >= SOLID {
+                    let [pr, pg, pb] = channels(p);
+                    let light = 130 + (pr * 11 + pg * 16 + pb * 5) / 32 / 2;
+                    let part = |c: u8| a.min(u32::from(c) * light >> 8);
+                    *to = argb(a, part(r), part(g), part(b));
+                }
+            }
+        }
+        Some((out, (left, top)))
+    }
+
     pub(super) fn resized(&self, width: usize, height: usize) -> Self {
         let filter = if self.width > width {
             imageops::FilterType::Triangle

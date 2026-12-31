@@ -13,13 +13,15 @@ use skia_safe::textlayout::{FontCollection, Paragraph, ParagraphBuilder, Paragra
 use skia_safe::{Canvas, Color as Ink};
 
 use crate::brthrhd::paint::{Painter, image_of, rgb, rgba};
-use crate::brthrhd::social::{doing, use_social};
+use crate::brthrhd::social::{client, doing, use_social};
 use crate::components::{TooltipPlacement, use_tooltip_anchor};
 use crate::hooks::{settled_or_loading, use_current_account, use_player_skin_from, use_settings_snapshot};
 use crate::i18n::t;
 use crate::theme::colors;
 
 const FRAME: Duration = Duration::from_millis(33);
+/// How often the others' clothes are looked at. The client itself asks about each of them once a minute at most.
+const LOOK: Duration = Duration::from_secs(10);
 /// Under every picture of the window that isn't a dialog
 const LIFTED: Layer = Layer::Relative(20);
 
@@ -118,6 +120,38 @@ impl Component for StageView {
         let window_size = window.root_size;
         let focused = window.is_app_focused;
         let unseen = try_consume_context::<crate::layout::UnseenPage>().map(|unseen| unseen.0);
+
+        // what the others have on; asked again now and then, as they may change
+        let looked_at: Vec<String> = match &view.party {
+            Some(party) if ours.cosmetics.show_others && ours.home.party_in_scene => {
+                party.members.iter().filter(|m| m.id != view.me.id).map(Person::game_id).collect()
+            }
+            _ => Vec::new(),
+        };
+        let watched = use_hook(|| Rc::new(RefCell::new(Vec::new())));
+        watched.borrow_mut().clone_from(&looked_at);
+        let ask = move || {
+            let players = watched.borrow().clone();
+            async move {
+                if let Some(client) = client().filter(|_| !players.is_empty()) {
+                    client.look_at(players).await;
+                }
+            }
+        };
+        use_side_effect_with_deps(&looked_at, {
+            let ask = ask.clone();
+            move |_| drop(spawn(ask()))
+        });
+        use_hook(move || {
+            spawn(async move {
+                loop {
+                    tokio::time::sleep(LOOK).await;
+                    if *focused.peek() && !unseen.is_some_and(|unseen| *unseen.peek()) {
+                        ask().await;
+                    }
+                }
+            });
+        });
 
         let (skin, slim) = skins.read().get("me").cloned().unwrap_or_else(|| (Arc::new(plain_skin("me")), false));
         let me = Member {

@@ -428,7 +428,7 @@ fn navbar_center(is_small: bool, over_art: bool, room: f32, amount: f32) -> impl
     );
     let browse_target = browse_target();
     let theme = theme::colors::active_theme();
-    let track = theme::glass::use_pill_track(4);
+    let track = theme::glass::use_pill_track(5);
     let links = [
         (
             home_page_in_view(&route, stack),
@@ -450,6 +450,11 @@ fn navbar_center(is_small: bool, over_art: bool, room: f32, amount: f32) -> impl
             ) || on_browse_page,
             NavTarget::Route(browse_target),
             t("oneclient.components.navbar.browse"),
+        ),
+        (
+            route == Route::CosmeticsPage {},
+            NavTarget::Route(Route::CosmeticsPage {}),
+            t("brthrhd.cosmetics.title"),
         ),
         (
             route == Route::Wardrobe {},

@@ -923,8 +923,10 @@ impl Client {
 
     // ------------------------------------------------------------------ cosmetics and badges
 
-    /// In game players are known by their account, so only one that's certain can wear something there
-    fn is_certain(&self) -> bool {
+    /// Whether the server knows for sure who we are. In game players are known by their account, so only then others get
+    /// to see what we wear.
+    #[must_use]
+    pub fn is_certain(&self) -> bool {
         self.0.inner.lock().allow_offline || self.read(|v| v.me.verified)
     }
 

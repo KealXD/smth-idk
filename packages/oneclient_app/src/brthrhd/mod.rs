@@ -2,6 +2,7 @@
 
 pub mod alternate_start;
 pub mod backdrop;
+pub mod cosmetics;
 pub mod desktop;
 pub mod dialog;
 pub mod elyby;

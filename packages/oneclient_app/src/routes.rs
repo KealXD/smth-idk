@@ -11,6 +11,7 @@ use crate::layout::OnboardingShell;
 use crate::layout::RootLayout;
 use crate::layout::SettingsShell;
 
+use crate::brthrhd::cosmetics::CosmeticsPage;
 use crate::view::{
     NotFound, Relocating, Startup,
     app::{
@@ -105,6 +106,8 @@ pub enum Route {
                 add_to_cluster: bool,
                 in_instance: bool,
             },
+            #[route("/app/cosmetics")]
+            CosmeticsPage {},
             #[route("/app/wardrobe")]
             Wardrobe {},
             #[route("/app/stats")]
@@ -185,6 +188,7 @@ impl Route {
             Route::ClusterSettings { .. } => t("oneclient.routes.cluster_settings"),
             Route::Browser { .. } => t("oneclient.routes.browser"),
             Route::BrowserPackage { .. } => t("oneclient.routes.browser_package"),
+            Route::CosmeticsPage { .. } => t("brthrhd.cosmetics.title"),
             Route::Wardrobe { .. } => t("oneclient.routes.wardrobe"),
             Route::Stats { .. } => t("oneclient.routes.stats"),
             Route::Debug { .. } => t("oneclient.routes.debug"),
