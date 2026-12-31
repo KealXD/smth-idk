@@ -533,6 +533,22 @@ async fn start(
         }
     }
 
+    let brthrhd = state.settings.read().brthrhd.clone();
+    let own_mods = crate::game::own_mods::add_to_launch(
+        &state.services,
+        &brthrhd,
+        &cluster,
+        loader_version_id,
+        &account.id.simple().to_string(),
+        &cwd,
+        mods_in_cluster,
+    )
+    .await
+    .unwrap_or_else(|err| {
+        tracing::warn!(cluster_id, error = %err, "could not add Brthrhd's mods");
+        None
+    });
+
     if !dedicated {
         crate::game::link_cluster_logs(&cluster, &cwd).await;
     }
@@ -610,6 +626,23 @@ async fn start(
         &java.os_arch,
         java.major,
     )?;
+
+    let own_args = arguments::split_custom_args(&jvm_args_with(
+        profile.launch_args.as_deref(),
+        extra_jvm_arg,
+    ));
+    brthrhd::jvm::tune(
+        &mut jvm_args,
+        &own_args,
+        profile
+            .mem_max
+            .unwrap_or_else(oneclient_common::default_mem_max),
+        &brthrhd.performance,
+        brthrhd::jvm::Machine::this(java.major),
+    );
+    if let Some((loader, outcome)) = &own_mods {
+        brthrhd::launch::add_mods_arguments(*loader, &outcome.add, &mut jvm_args);
+    }
 
     let mods_dir = paths::cluster_mods_dir(&cluster.folder_name)?;
     if let Some(arg) = crate::game::mods_folder_argument(
@@ -763,6 +796,9 @@ async fn start(
 
     stage(LaunchStage::Running);
     state.games.set_pid(cluster_id, pid);
+    if let Some(pid) = pid.filter(|_| brthrhd.performance.game_priority) {
+        brthrhd::jvm::raise_priority(pid);
+    }
     if let Err(err) = crate::clusters::set_last_account(state, cluster_id, account.id).await {
         tracing::warn!(cluster_id, error = %err, "could not remember the account played with");
     }

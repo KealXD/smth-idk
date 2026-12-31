@@ -207,7 +207,8 @@ fn is_64_bit(java_arch: &str) -> bool {
 
 /// Whitespace-separated double quotes for values containing spaces
 /// Must not be passed as one argv entry or the JVM sees one unrecognised option
-fn split_custom_args(raw: &str) -> Vec<String> {
+#[must_use]
+pub fn split_custom_args(raw: &str) -> Vec<String> {
     let mut args = Vec::new();
     let mut current = String::new();
     let mut quoted = false;

@@ -17,10 +17,12 @@ path = "src/lib.rs"
 default = []
 
 [dev-dependencies]
+zip.workspace = true
 async-tungstenite = {version = "=0.35.0", features = ["tokio-runtime"]}
 polyio = {workspace = true, features = ["testing"]}
 
 [dependencies]
+brthrhd.workspace = true
 # core (extra)
 discord-rich-presence.workspace = true
 interfrost.workspace = true

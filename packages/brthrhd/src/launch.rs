@@ -9,6 +9,7 @@ use oneclient_net::RequestClient;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Loader {
@@ -35,6 +36,8 @@ pub struct Mod {
     pub path: PathBuf,
     pub file_name: String,
     pub jar: ModJar,
+    /// Not a file the launcher put there, so it's not the launcher's to move
+    pub fixed: bool,
 }
 
 /// The game that's about to start
@@ -63,6 +66,47 @@ impl Outcome {
     }
 }
 
+/// Everything that comes along to a game, worked out one of our mods after the other
+#[derive(Debug, Clone, Default)]
+pub struct Plan {
+    /// What will be there
+    pub mods: Vec<Mod>,
+    pub outcome: Outcome,
+}
+
+impl Plan {
+    #[must_use]
+    pub fn new(mods: Vec<Mod>) -> Self {
+        Self { mods, outcome: Outcome::default() }
+    }
+
+    /// Takes over what was worked out for `name`, unless that needs a file out of the way that can't be moved
+    pub fn take(&mut self, name: &str, more: Outcome) {
+        if let Some(stuck) = self.mods.iter().find(|m| m.fixed && more.leave_out.contains(&m.key)) {
+            self.outcome.log.push(format!(
+                "{name} was left out: {} is in its place, and that file isn't managed by the launcher.",
+                stuck.file_name
+            ));
+            return;
+        }
+        let ours = |key: &String| self.outcome.add.iter().any(|path| path.display().to_string() == *key);
+        let (dropped, theirs): (BTreeSet<_>, BTreeSet<_>) = more.leave_out.iter().cloned().partition(ours);
+        self.outcome.add.retain(|path| !dropped.contains(&path.display().to_string()));
+        self.outcome.leave_out.extend(theirs);
+        self.mods.retain(|m| !more.leave_out.contains(&m.key));
+        self.mods.extend(more.add.iter().map(|path| Mod {
+            key: path.display().to_string(),
+            file_name: path.file_name().unwrap_or_default().to_string_lossy().into_owned(),
+            jar: ModJar::read(path),
+            path: path.clone(),
+            fixed: false,
+        }));
+        self.outcome.add.extend(more.add);
+        self.outcome.log.extend(more.log);
+        self.outcome.notices.extend(more.notices);
+    }
+}
+
 /// Where mods come from that aren't there yet
 pub trait Source: Sync {
     fn versions(&self, project: &str, game: Game<'_>) -> impl Future<Output = Option<Vec<Release>>> + Send;
@@ -73,26 +117,36 @@ pub trait Source: Sync {
 /// Modrinth itself. `None` is "couldn't", whatever the reason, which is in the launcher's log.
 pub struct Online<'a>(pub &'a RequestClient);
 
-fn or_log<T>(what: &str, result: Result<T, modrinth::ModrinthError>) -> Option<T> {
-    result
-        .inspect_err(|err| tracing::warn!(error = %err, what, "Modrinth request failed"))
-        .ok()
+/// A launch waits for these, so a connection that hangs is one that failed
+const LOOK_UP: Duration = Duration::from_secs(20);
+const DOWNLOAD: Duration = Duration::from_secs(180);
+
+async fn or_log<T>(what: &str, limit: Duration, request: impl Future<Output = Result<T, modrinth::ModrinthError>>) -> Option<T> {
+    match tokio::time::timeout(limit, request).await {
+        Ok(Ok(got)) => Some(got),
+        Ok(Err(err)) => {
+            tracing::warn!(error = %err, what, "Modrinth request failed");
+            None
+        }
+        Err(_) => {
+            tracing::warn!(what, "Modrinth took too long");
+            None
+        }
+    }
 }
 
 impl Source for Online<'_> {
     async fn versions(&self, project: &str, game: Game<'_>) -> Option<Vec<Release>> {
-        or_log(
-            project,
-            modrinth::versions(self.0, project, game.loader.modrinth_names(), game.mc_version).await,
-        )
+        let request = modrinth::versions(self.0, project, game.loader.modrinth_names(), game.mc_version);
+        or_log(project, LOOK_UP, request).await
     }
 
     async fn version_of(&self, sha1: &str) -> Option<Release> {
-        or_log(sha1, modrinth::version_of_file(self.0, sha1).await)
+        or_log(sha1, LOOK_UP, modrinth::version_of_file(self.0, sha1)).await
     }
 
     async fn download(&self, release: &Release) -> Option<Vec<u8>> {
-        or_log(&release.name, modrinth::download(self.0, release).await)
+        or_log(&release.name, DOWNLOAD, modrinth::download(self.0, release)).await
     }
 }
 
@@ -226,6 +280,24 @@ mod tests {
         assert!(args.is_empty());
         add_mods_arguments(Loader::Quilt, &jars[..1], &mut args);
         assert_eq!(args, ["-Dloader.addMods=/a.jar"]);
+    }
+
+    #[test]
+    fn plans_one_after_the_other() {
+        let of = |key: &str, fixed| Mod { key: key.into(), file_name: key.into(), fixed, ..Mod::default() };
+        let mut plan = Plan::new(vec![of("a.jar", false), of("b.jar", true), of("c.jar", false)]);
+        let step = |add: &[&str], out: &[&str]| Outcome {
+            add: add.iter().map(PathBuf::from).collect(),
+            leave_out: out.iter().map(|s| (*s).to_owned()).collect(),
+            ..Outcome::default()
+        };
+        plan.take("First", step(&["/x.jar", "/y.jar"], &["a.jar"]));
+        plan.take("Stuck", step(&["/z.jar"], &["b.jar", "c.jar"]));
+        plan.take("Third", step(&[], &["/x.jar", "c.jar"]));
+        assert_eq!(plan.outcome.add, [PathBuf::from("/y.jar")]);
+        assert_eq!(plan.outcome.leave_out, ["a.jar".to_owned(), "c.jar".to_owned()].into());
+        assert_eq!(plan.mods.iter().map(|m| m.key.as_str()).collect::<Vec<_>>(), ["b.jar", "/y.jar"]);
+        assert!(plan.outcome.log[0].starts_with("Stuck was left out: b.jar"));
     }
 
     #[test]

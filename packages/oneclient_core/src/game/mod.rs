@@ -8,6 +8,7 @@ mod heal;
 mod launch;
 mod log_replay;
 pub(crate) mod natives;
+pub mod own_mods;
 mod preflight;
 mod process;
 mod reattach;

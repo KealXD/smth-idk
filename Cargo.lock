@@ -1094,6 +1094,7 @@ dependencies = [
  "oneclient_auth",
  "oneclient_common",
  "oneclient_events",
+ "oneclient_mc",
  "oneclient_net",
  "parking_lot",
  "polyio",
@@ -1112,6 +1113,7 @@ dependencies = [
  "tracing",
  "url",
  "uuid 1.26.1",
+ "windows-sys 0.61.2",
  "zip",
 ]
 
@@ -5000,6 +5002,7 @@ dependencies = [
  "async-tungstenite 0.35.0",
  "async_zip",
  "base64 0.23.1",
+ "brthrhd",
  "bytes 1.12.1",
  "chrono",
  "digest 0.11.3",
@@ -5054,6 +5057,7 @@ dependencies = [
  "url",
  "uuid 1.26.1",
  "windows-sys 0.61.2",
+ "zip",
 ]
 
 [[package]]

@@ -3,10 +3,15 @@
 //! Nothing in here draws anything; the pages are in `oneclient_app::brthrhd`.
 
 pub mod bundled;
+pub mod cosmetics;
 pub mod emotes;
+pub mod game_keys;
 pub mod jar;
+pub mod jvm;
 pub mod launch;
 pub mod mod_plan;
 pub mod modrinth;
+pub mod name_colours;
+pub mod settings;
 pub mod vconfig;
 pub mod version;

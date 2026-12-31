@@ -110,6 +110,7 @@ pub struct LauncherSettings {
     pub cloud_sync: Option<bool>,
     pub data_dir: Option<PathBuf>,
     pub previous_data_dir: Option<PathBuf>,
+    pub brthrhd: brthrhd::settings::Settings,
 }
 
 impl LauncherSettings {
@@ -241,6 +242,7 @@ impl Default for LauncherSettings {
             cloud_sync: None,
             data_dir: None,
             previous_data_dir: None,
+            brthrhd: brthrhd::settings::Settings::default(),
         }
     }
 }

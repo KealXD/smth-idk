@@ -140,7 +140,7 @@ impl Bench {
         let file_name = format!("{}.jar", meta.id);
         let path = self.dir.path().join(&file_name);
         std::fs::write(&path, jar).unwrap();
-        Mod { key: meta.id.clone(), jar: ModJar::read(&path), path, file_name }
+        Mod { key: meta.id.clone(), jar: ModJar::read(&path), path, file_name, fixed: false }
     }
 
     /// What OneClient's bundles have
