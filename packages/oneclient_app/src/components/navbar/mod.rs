@@ -10,7 +10,7 @@ use crate::components::{Button, Icon, IconType};
 use crate::hooks::use_settings_snapshot;
 use crate::i18n::t;
 
-pub(crate) fn navbar_button(foreground: Option<Color>) -> Button {
+pub fn navbar_button(foreground: Option<Color>) -> Button {
     Button::new()
         .ghost()
         .foreground(foreground)

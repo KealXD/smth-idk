@@ -36,6 +36,7 @@ impl Component for RootLayout {
         use_provide_back_trail();
         super::workspace_dialog::use_provide_toast_lift();
         super::workspace_dialog::use_provide_app_page();
+        crate::brthrhd::social::use_provide_social();
 
         rect()
             .background(colors::page())
@@ -50,6 +51,10 @@ impl Component for RootLayout {
                     .child(Outlet::<Route>::new()),
             )
             .child(crate::view::chat::SocialOverlay)
+            .child(crate::brthrhd::social::SocialDriver)
+            .child(crate::brthrhd::social::SocialDrawer)
+            .child(crate::brthrhd::social::InviteDialog)
+            .child(crate::brthrhd::social::PlayDialog)
             .child(NotificationCenter)
             .child(AccountSwitcher)
             .child(ControlCenter)
@@ -71,6 +76,7 @@ impl Component for RootLayout {
             .child(InviteJoinPopup)
             .child(StatusBar)
             .child(Toasts)
+            .child(crate::brthrhd::social::PartyToasts)
             .child(TooltipHost)
             .child(SplashCurtain)
             .child(AnimationClockDriver)

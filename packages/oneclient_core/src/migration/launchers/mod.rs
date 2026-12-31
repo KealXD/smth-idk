@@ -32,6 +32,8 @@ pub use screen::{
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ExternalLauncher {
+    /// The BRTHRHD Client that this launcher grew out of
+    Brthrhd,
     Prism,
     PolyMc,
     MultiMc,
@@ -41,6 +43,7 @@ pub enum ExternalLauncher {
 impl ExternalLauncher {
     pub fn id(self) -> &'static str {
         match self {
+            Self::Brthrhd => "brthrhd",
             Self::Prism => "prism",
             Self::PolyMc => "polymc",
             Self::MultiMc => "multimc",
@@ -50,6 +53,7 @@ impl ExternalLauncher {
 
     pub fn display_name(self) -> &'static str {
         match self {
+            Self::Brthrhd => brthrhd::alternate::NAME,
             Self::Prism => "Prism Launcher",
             Self::PolyMc => "PolyMC",
             Self::MultiMc => "MultiMC",

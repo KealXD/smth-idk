@@ -4,10 +4,20 @@ use freya::prelude::*;
 use crate::AppAssets;
 
 pub fn use_player_skin(uuid: String) -> (Bytes, bool) {
-    let profile = super::use_player_profile(uuid.clone(), None::<String>);
+    use_player_skin_from(uuid, None)
+}
 
-    let (skin_url, is_slim) = crate::hooks::settled_or_loading(&profile)
-        .map_or((None, false), |profile| (profile.skin_url, profile.is_slim));
+/// `given` takes the place of what the player's profile says
+pub fn use_player_skin_from(uuid: String, given: Option<String>) -> (Bytes, bool) {
+    // an empty id isn't looked up
+    let asked = if given.is_some() { String::new() } else { uuid.clone() };
+    let profile = super::use_player_profile(asked, None::<String>);
+
+    let (skin_url, is_slim) = match given {
+        Some(url) => (Some(url), false),
+        None => crate::hooks::settled_or_loading(&profile)
+            .map_or((None, false), |profile| (profile.skin_url, profile.is_slim)),
+    };
 
     let skin_query = super::use_cached_image(skin_url.clone(), 256);
 

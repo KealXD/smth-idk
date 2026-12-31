@@ -61,6 +61,11 @@ pub fn is_chat_window_open() -> bool {
     CHAT_WINDOW.is_open()
 }
 
+/// Whether the launcher itself is in front
+pub fn is_launcher_focused() -> bool {
+    MAIN_FOCUSED.load(Ordering::Relaxed)
+}
+
 pub fn is_chat_window_focused() -> bool {
     CHAT_WINDOW.is_open() && CHAT_FOCUSED.load(Ordering::Relaxed)
 }

@@ -2,6 +2,7 @@
 //!
 //! Nothing in here draws anything; the pages are in `oneclient_app::brthrhd`.
 
+pub mod alternate;
 pub mod authlib;
 pub mod bundled;
 pub mod cosmetics;
@@ -15,6 +16,7 @@ pub mod modrinth;
 pub mod name_colours;
 pub mod party;
 pub mod settings;
+pub mod skins;
 pub mod update;
 pub mod vconfig;
 pub mod version;

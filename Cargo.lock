@@ -1115,6 +1115,7 @@ dependencies = [
  "tracing",
  "url",
  "uuid 1.26.1",
+ "windows-registry",
  "windows-sys 0.61.2",
  "zip",
 ]
@@ -4788,6 +4789,7 @@ dependencies = [
  "url",
  "uuid 1.26.1",
  "windows",
+ "windows-registry",
  "winresource",
  "zbus",
 ]

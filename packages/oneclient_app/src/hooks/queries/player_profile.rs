@@ -24,8 +24,16 @@ impl QueryCapability for FetchPlayerProfileQuery {
     async fn run(&self, keys: &Self::Keys) -> Result<Self::Ok, Self::Err> {
         let access_token = keys.access_token.clone();
 
+        if keys.uuid.is_empty() {
+            return Ok(PlayerProfileView::placeholder());
+        }
+
         let state = crate::launcher::state()?;
         let client = &state.services.requester;
+
+        if let Some(view) = crate::brthrhd::skins::own_profile(&state, &keys.uuid).await {
+            return Ok(view);
+        }
 
         Ok(
             minecraft::fetch_player_profile_view(client, &keys.uuid, access_token.as_deref())

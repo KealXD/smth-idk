@@ -109,6 +109,8 @@ impl Component for ClusterPickerButton {
             )
             .maybe_child(open.read().then(|| {
                 ClusterPickerModal {
+                    title: None,
+                    footer: None,
                     selected: self.selected,
                     only: self.only.clone(),
                     on_close: (move |()| open.set(false)).into(),
@@ -125,6 +127,9 @@ impl Component for ClusterPickerButton {
 
 #[derive(PartialEq)]
 pub struct ClusterPickerModal {
+    /// What it's for, and more about that
+    pub title: Option<(String, String)>,
+    pub footer: Option<Element>,
     pub selected: Option<i64>,
     pub only: Option<Vec<i64>>,
     pub on_pick: EventHandler<Cluster>,
@@ -353,6 +358,26 @@ impl Component for ClusterPickerModal {
                                     *content_w.write() = w;
                                 }
                             })
+                            .maybe_child(self.title.clone().map(|(title, more)| {
+                                rect()
+                                    .vertical()
+                                    .width(Size::fill())
+                                    .margin(Gaps::new(14., 0., 0., 0.))
+                                    .spacing(4.)
+                                    .child(
+                                        label()
+                                            .text(title)
+                                            .font_size(text_size(20.))
+                                            .font_weight(FontWeight::SEMI_BOLD)
+                                            .color(colors::fg_primary()),
+                                    )
+                                    .maybe_child((!more.is_empty()).then(|| {
+                                        label()
+                                            .text(more)
+                                            .font_size(text_size(13.))
+                                            .color(colors::fg_secondary())
+                                    }))
+                            }))
                             .child(toolbar(
                                 tabs,
                                 query,
@@ -371,9 +396,10 @@ impl Component for ClusterPickerModal {
                             .child(
                                 rect()
                                     .width(Size::fill())
-                                    .height(Size::window_percent(60.))
+                                    .height(Size::window_percent(if self.footer.is_some() { 46. } else { 60. }))
                                     .child(body),
-                            ),
+                            )
+                            .maybe_child(self.footer.clone()),
                     ),
             )
     }

@@ -106,6 +106,11 @@ pub enum SettingsTab {
     Language,
     DeveloperOptions,
     Changelog,
+    Lobby,
+    Party,
+    Game,
+    AlternateVersion,
+    About,
 }
 
 impl SettingsTab {
@@ -121,6 +126,11 @@ impl SettingsTab {
             Self::Language => t("oneclient.layout.settings.tab.language"),
             Self::DeveloperOptions => t("oneclient.layout.settings.tab.developer"),
             Self::Changelog => t("oneclient.layout.settings.tab.changelog"),
+            Self::Lobby => t("brthrhd.settings.tab.lobby"),
+            Self::Party => t("brthrhd.settings.tab.party"),
+            Self::Game => t("brthrhd.settings.tab.game"),
+            Self::AlternateVersion => t("brthrhd.settings.tab.alternate"),
+            Self::About => t("brthrhd.settings.tab.about"),
         }
     }
 
@@ -136,6 +146,11 @@ impl SettingsTab {
             Self::Language => IconType::Globe01,
             Self::DeveloperOptions => IconType::Terminal,
             Self::Changelog => IconType::RefreshCcw02,
+            Self::Lobby => IconType::Colors,
+            Self::Party => IconType::MessageTextSquare01,
+            Self::Game => IconType::Cube01,
+            Self::AlternateVersion => IconType::ClockRewind,
+            Self::About => IconType::InfoCircle,
         }
     }
 
@@ -151,6 +166,11 @@ impl SettingsTab {
             Self::Language => Route::SettingsLanguage {},
             Self::DeveloperOptions => Route::SettingsDeveloper {},
             Self::Changelog => Route::SettingsChangelog {},
+            Self::Lobby => Route::SettingsLobby {},
+            Self::Party => Route::SettingsParty {},
+            Self::Game => Route::SettingsGame {},
+            Self::AlternateVersion => Route::SettingsAlternateVersion {},
+            Self::About => Route::SettingsAbout {},
         }
     }
 }
@@ -160,8 +180,17 @@ struct SettingsGroup {
     tabs: &'static [SettingsTab],
 }
 
-fn groups() -> [SettingsGroup; 3] {
+fn groups() -> [SettingsGroup; 4] {
     [
+        SettingsGroup {
+            label: t("brthrhd.settings.group"),
+            tabs: &[
+                SettingsTab::Lobby,
+                SettingsTab::Party,
+                SettingsTab::Game,
+                SettingsTab::AlternateVersion,
+            ],
+        },
         SettingsGroup {
             label: t("oneclient.layout.settings.group.launcher"),
             tabs: &[
@@ -179,7 +208,7 @@ fn groups() -> [SettingsGroup; 3] {
         },
         SettingsGroup {
             label: t("oneclient.layout.settings.group.about"),
-            tabs: &[SettingsTab::DeveloperOptions, SettingsTab::Changelog],
+            tabs: &[SettingsTab::About, SettingsTab::DeveloperOptions, SettingsTab::Changelog],
         },
     ]
 }
@@ -208,6 +237,11 @@ pub(super) fn route_tab(route: &Route) -> Option<SettingsTab> {
         Route::SettingsLanguage {} => SettingsTab::Language,
         Route::SettingsDeveloper {} => SettingsTab::DeveloperOptions,
         Route::SettingsChangelog {} => SettingsTab::Changelog,
+        Route::SettingsLobby {} => SettingsTab::Lobby,
+        Route::SettingsParty {} => SettingsTab::Party,
+        Route::SettingsGame {} => SettingsTab::Game,
+        Route::SettingsAlternateVersion {} => SettingsTab::AlternateVersion,
+        Route::SettingsAbout {} => SettingsTab::About,
         _ => return None,
     })
 }

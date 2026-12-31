@@ -1,6 +1,9 @@
 use freya::prelude::*;
 use freya::router::*;
 
+use crate::brthrhd::settings::{
+    SettingsAbout, SettingsAlternateVersion, SettingsGame, SettingsLobby, SettingsParty,
+};
 use crate::i18n::t;
 use crate::layout::AppShell;
 use crate::layout::ClusterShell;
@@ -132,6 +135,16 @@ pub enum Route {
                 SettingsDeveloper {},
                 #[route("/app/settings/changelog")]
                 SettingsChangelog {},
+                #[route("/app/settings/lobby")]
+                SettingsLobby {},
+                #[route("/app/settings/party")]
+                SettingsParty {},
+                #[route("/app/settings/game")]
+                SettingsGame {},
+                #[route("/app/settings/alternate-version")]
+                SettingsAlternateVersion {},
+                #[route("/app/settings/about")]
+                SettingsAbout {},
                 // #[route("/app/settings/feedback")]
                 // SettingsFeedback {},
             #[end_layout]
@@ -186,6 +199,11 @@ impl Route {
             Route::SettingsLanguage { .. } => t("oneclient.routes.settings_language"),
             Route::SettingsDeveloper { .. } => t("oneclient.routes.settings_developer"),
             Route::SettingsChangelog { .. } => t("oneclient.routes.settings_changelog"),
+            Route::SettingsLobby { .. } => t("brthrhd.settings.tab.lobby"),
+            Route::SettingsParty { .. } => t("brthrhd.settings.tab.party"),
+            Route::SettingsGame { .. } => t("brthrhd.settings.tab.game"),
+            Route::SettingsAlternateVersion { .. } => t("brthrhd.settings.tab.alternate"),
+            Route::SettingsAbout { .. } => t("brthrhd.settings.tab.about"),
             // Route::SettingsFeedback { .. } => "Feedback".to_string(),
             Route::NotFound { .. } => t("oneclient.routes.not_found"),
         };

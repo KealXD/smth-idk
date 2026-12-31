@@ -142,6 +142,7 @@ trash = {version = "=5.2.9"}
 percent-encoding = {version = "=2.3.2"}
 url = {version = "=2.5.8", features = ["serde"]}
 uuid = {version = "=1.26.1", features = ["serde", "v4"]}
+windows-registry = "0.6"
 windows-sys = {version = "=0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem"]}
 zip = {version = "=9.10.1", default-features = false, features = ["deflate"]}
 

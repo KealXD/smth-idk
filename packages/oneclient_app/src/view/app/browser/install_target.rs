@@ -62,6 +62,8 @@ impl Component for BrowseInstallPicker {
 
         match target.read().clone() {
             None => ClusterPickerModal {
+                title: None,
+                footer: None,
                 selected: None,
                 only,
                 on_close,

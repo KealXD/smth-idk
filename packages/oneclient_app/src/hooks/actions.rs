@@ -977,17 +977,23 @@ impl Actions {
     }
 
     pub fn launch_cluster(&self, cluster_id: ClusterId) {
-        self.launch_with(cluster_id, None);
+        self.launch_with(cluster_id, None, None);
+    }
+
+    /// Goes straight to this server
+    pub fn launch_cluster_into(&self, cluster_id: ClusterId, server: Option<String>) {
+        self.launch_with(cluster_id, None, server);
     }
 
     pub fn launch_cluster_for_invite(&self, cluster_id: ClusterId, invite_id: i32) {
         self.launch_with(
             cluster_id,
             Some(crate::invite_join::join_jvm_arg(invite_id)),
+            None,
         );
     }
 
-    fn launch_with(&self, cluster_id: ClusterId, extra_jvm_arg: Option<String>) {
+    fn launch_with(&self, cluster_id: ClusterId, extra_jvm_arg: Option<String>, server: Option<String>) {
         if let Some((title, body)) = cluster_busy(cluster_id) {
             self.notify(title).body(body).send();
             return;
@@ -1010,6 +1016,10 @@ impl Actions {
         if !claimed {
             return;
         }
+        if let Ok(state) = launcher::state() {
+            state.games.set_join(cluster_id, server);
+        }
+        crate::brthrhd::launch_show::begins(cluster_id);
 
         let claim = oneclient_core::busy::LaunchClaim::take(cluster_id);
         let station = self.station;

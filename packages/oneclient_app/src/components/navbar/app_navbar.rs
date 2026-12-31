@@ -791,6 +791,7 @@ impl Component for NavbarRight {
             .main_align(Alignment::End)
             .cross_align(Alignment::Center)
             .spacing(8.)
+            .child(crate::brthrhd::social::SocialButton { ink: foreground })
             .maybe_child(chat_allowed.then(|| {
                 super::navbar_button(foreground)
                     .tooltip(t("oneclient.components.navbar.social"))

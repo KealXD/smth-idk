@@ -18,6 +18,7 @@ const ICON_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "webp", "gif"];
 
 fn config_file(launcher: ExternalLauncher) -> &'static str {
     match launcher {
+        ExternalLauncher::Brthrhd => "brthrhd.cfg",
         ExternalLauncher::PolyMc => "polymc.cfg",
         ExternalLauncher::MultiMc => "multimc.cfg",
         _ => "prismlauncher.cfg",
@@ -32,12 +33,18 @@ pub fn default_roots() -> Vec<(ExternalLauncher, PathBuf)> {
     }
 
     if let Some(data) = directories::BaseDirs::new().map(|d| d.data_dir().to_path_buf()) {
+        roots.push((ExternalLauncher::Brthrhd, data.join("BRTHRHD")));
         roots.push((ExternalLauncher::Prism, data.join("PrismLauncher")));
         roots.push((ExternalLauncher::PolyMc, data.join("PolyMC")));
     }
 
     #[cfg(target_os = "linux")]
     {
+        if let Some(dir) =
+            super::home_relative(".var/app/io.github.KealXD.BRTHRHDClient/data/BRTHRHD-Client")
+        {
+            roots.push((ExternalLauncher::Brthrhd, dir));
+        }
         if let Some(dir) =
             super::home_relative(".var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher")
         {
@@ -56,6 +63,7 @@ pub fn default_roots() -> Vec<(ExternalLauncher, PathBuf)> {
 /// both the install folder and that subfolder are accepted
 pub fn looks_like_root(root: &Path) -> Option<ExternalLauncher> {
     [
+        ExternalLauncher::Brthrhd,
         ExternalLauncher::Prism,
         ExternalLauncher::PolyMc,
         ExternalLauncher::MultiMc,

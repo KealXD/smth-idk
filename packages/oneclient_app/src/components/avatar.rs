@@ -3,7 +3,7 @@ use freya::elements::image::{ImageHandle, image};
 use freya::engine::prelude::{Paint, SkData, SkImage, raster_n32_premul};
 use freya::prelude::*;
 
-use crate::hooks::use_player_skin;
+use crate::hooks::use_player_skin_from;
 use crate::theme::rounded;
 
 const AVATAR_SIZE: f32 = 32.;
@@ -14,6 +14,8 @@ const HEAD_OVERLAY: (f32, f32) = (40., 8.);
 #[derive(PartialEq, Clone)]
 pub struct Avatar {
     uuid: String,
+    /// A skin to take in place of the player's own
+    skin_url: Option<String>,
     size: f32,
     radius: Option<f32>,
     layout: LayoutData,
@@ -23,10 +25,16 @@ impl Avatar {
     pub fn new(uuid: impl Into<String>) -> Self {
         Self {
             uuid: uuid.into(),
+            skin_url: None,
             size: AVATAR_SIZE,
             radius: None,
             layout: LayoutData::default(),
         }
+    }
+
+    pub fn skin_url(mut self, url: Option<String>) -> Self {
+        self.skin_url = url;
+        self
     }
 
     pub fn size(mut self, size: f32) -> Self {
@@ -50,7 +58,7 @@ impl ContainerSizeExt for Avatar {}
 
 impl Component for Avatar {
     fn render(&self) -> impl IntoElement {
-        let (skin_bytes, _is_slim) = use_player_skin(self.uuid.clone());
+        let (skin_bytes, _is_slim) = use_player_skin_from(self.uuid.clone(), self.skin_url.clone());
 
         let scale_factor = *Platform::get().current_window().scale_factor.read() as f32;
         let texel = texel_px(self.size, scale_factor);

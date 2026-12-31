@@ -22,6 +22,8 @@ use tokio::runtime::Builder;
 struct OneClientApp {
     needs_location: bool,
     start_maximized: bool,
+    /// Open the BRTHRHD Client instead, and where it is if the player told
+    alternate: Cell<Option<Option<std::path::PathBuf>>>,
     boot_launch: Cell<Option<String>>,
     boot_share: Cell<Option<String>>,
 }
@@ -39,6 +41,7 @@ impl App for OneClientApp {
             ..AppState::default()
         });
 
+        let alternate = self.alternate.take();
         let boot_launch = self.boot_launch.take();
         let boot_share = self.boot_share.take();
 
@@ -73,6 +76,12 @@ impl App for OneClientApp {
                 let startup = actions.clone();
                 let rescue_bus = events_bus.clone();
                 spawn_global(async move {
+                    if let Some(path) = alternate
+                        && oneclient_app::brthrhd::alternate_start::hand_over(path).await
+                    {
+                        platform::quit();
+                        return;
+                    }
                     match events::start_launcher(station, events_bus).await {
                         // Must follow startup `sync_bundles` needs the launcher handle and firing
                         // it early leaves `syncing_bundles` stuck disabling every launch button
@@ -186,6 +195,7 @@ impl App for OneClientApp {
             .child(DisableDependentsOverlay)
             .child(EssentialConfirmOverlay)
             .child(router())
+            .child(oneclient_app::brthrhd::alternate_start::AlternateStart)
     }
 }
 
@@ -320,6 +330,7 @@ fn main() {
             OneClientApp {
                 needs_location: false,
                 start_maximized,
+                alternate: Cell::new(None),
                 boot_launch: Cell::new(None),
                 boot_share: Cell::new(None),
             },
@@ -327,10 +338,21 @@ fn main() {
         )
     });
 
+    // somebody who starts an instance or follows a link means this launcher
+    let alternate = (settings.brthrhd.alternate.use_it
+        && !needs_location
+        && cli.launch_folder().is_none()
+        && cli.share_code().is_none())
+    .then(|| settings.brthrhd.alternate.path.clone());
+    if alternate.is_some() {
+        oneclient_app::brthrhd::alternate_start::announce();
+    }
+
     let window_config = main_window_config(
         OneClientApp {
             needs_location,
             start_maximized,
+            alternate: Cell::new(alternate),
             boot_launch: Cell::new(cli.launch_folder()),
             boot_share: Cell::new(cli.share_code()),
         },

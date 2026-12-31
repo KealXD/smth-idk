@@ -107,6 +107,22 @@ fn reopen_main_window() {
 /// Closes the main window, the process (game tracking, tray, IPC) keeps running.
 /// Only real way to get it off screen on Wayland, which can't hide windows. On macOS
 /// the app stays in the Dock like any closed Mac window and clicking it reopens
+/// Whether the player looks at the launcher
+#[must_use]
+pub fn is_focused() -> bool {
+    MAIN_WINDOW.get().is_some() && crate::view::chat::is_launcher_focused()
+}
+
+/// Lets the desktop point at the launcher, for something that can't wait
+pub fn attention() {
+    let Some(id) = MAIN_WINDOW.get() else { return };
+    if !is_focused() {
+        Platform::get().with_window(id, |win| {
+            win.request_user_attention(Some(freya_winit::winit::window::UserAttentionType::Informational));
+        });
+    }
+}
+
 pub fn hide_window() {
     let Some(id) = MAIN_WINDOW.get() else { return };
 

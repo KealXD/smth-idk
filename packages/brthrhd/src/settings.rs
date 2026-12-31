@@ -1,6 +1,7 @@
 //! What can be set about our additions. Kept inside OneClient's own settings file as `brthrhd`.
 
 use crate::cosmetics::Selection;
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -60,6 +61,30 @@ choices!(
 choices!(
     /// What happens when the party leader starts a game
     FollowLeader { #[default] Ask = "ask", Auto = "auto", Ignore = "ignore" }
+);
+choices!(
+    /// What's behind the lobby
+    Backdrop {
+        /// Blocky hills in the accent colour
+        #[default] Hills = "hills",
+        Sunset = "sunset", Night = "night", Cherry = "cherry", Nether = "nether", End = "end",
+        /// The launcher's own art of the picked instance
+        Artwork = "artwork",
+        /// Its latest screenshot
+        Screenshot = "screenshot",
+        Image = "image", Solid = "solid",
+    }
+);
+choices!(
+    /// How an image fills the lobby
+    ImageFit { #[default] Cover = "cover", Contain = "contain", Stretch = "stretch", Tile = "tile", Center = "center" }
+);
+choices!(
+    ButtonStyle { #[default] Gradient = "gradient", Filled = "filled", Outline = "outline" }
+);
+choices!(
+    /// Where friends and the party are shown in the lobby
+    PanelSide { #[default] Right = "right", Left = "left", Hidden = "hidden" }
 );
 choices!(
     /// The afterimages while sprinting
@@ -293,8 +318,23 @@ pub struct Home {
     pub party_in_scene: bool,
     pub quick_play: bool,
     pub greeting: bool,
+    pub details: bool,
+    pub panel: PanelSide,
     /// Instead of "Launch"
     pub launch_text: String,
+    pub launch_style: ButtonStyle,
+    /// Ask which instance to play instead of starting the picked one
+    pub launch_ask: bool,
+    pub backdrop: Backdrop,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image: Option<PathBuf>,
+    pub image_fit: ImageFit,
+    /// In percent
+    pub dim: u8,
+    /// In pixels
+    pub blur: u8,
+    /// Like "#15131d"
+    pub solid: String,
     pub featured_servers: Vec<Server>,
     pub recent_servers: Vec<Server>,
 }
@@ -308,7 +348,17 @@ impl Default for Home {
             party_in_scene: true,
             quick_play: true,
             greeting: true,
+            details: true,
+            panel: PanelSide::Right,
             launch_text: String::new(),
+            launch_style: ButtonStyle::Gradient,
+            launch_ask: true,
+            backdrop: Backdrop::Hills,
+            image: None,
+            image_fit: ImageFit::Cover,
+            dim: 25,
+            blur: 0,
+            solid: "#15131d".into(),
             featured_servers: Vec::new(),
             recent_servers: Vec::new(),
         }
@@ -320,6 +370,72 @@ impl Default for Home {
 pub struct Server {
     pub name: String,
     pub address: String,
+    /// The instance it was last played with, by its id
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instance: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub joined: Option<DateTime<Utc>>,
+}
+
+impl Server {
+    #[must_use]
+    pub fn is_at(&self, address: &str) -> bool {
+        self.address.eq_ignore_ascii_case(address)
+    }
+
+    /// Its name, or else its address
+    #[must_use]
+    pub fn shown(&self) -> &str {
+        if self.name.is_empty() { &self.address } else { &self.name }
+    }
+}
+
+/// Servers kept for the quick play row
+const RECENT_SERVERS: usize = 12;
+
+impl Home {
+    /// Favourites first, each only once
+    pub fn servers(&self) -> impl Iterator<Item = (&Server, bool)> {
+        let favourites = self.featured_servers.iter().map(|s| (s, true));
+        let recent = self.recent_servers.iter().filter(|s| !self.is_favourite(&s.address)).map(|s| (s, false));
+        favourites.chain(recent)
+    }
+
+    #[must_use]
+    pub fn is_favourite(&self, address: &str) -> bool {
+        self.featured_servers.iter().any(|s| s.is_at(address))
+    }
+
+    pub fn remember_server(&mut self, address: &str, instance: i64, now: DateTime<Utc>) {
+        let address = address.strip_suffix(":25565").unwrap_or(address);
+        let known = self.recent_servers.iter().position(|s| s.is_at(address));
+        let mut server = known.map_or_else(
+            || Server { address: address.to_owned(), ..Server::default() },
+            |at| self.recent_servers.remove(at),
+        );
+        server.instance = Some(instance);
+        server.joined = Some(now);
+        for favourite in self.featured_servers.iter_mut().filter(|s| s.is_at(address)) {
+            favourite.instance = server.instance;
+            favourite.joined = server.joined;
+        }
+        self.recent_servers.insert(0, server);
+        self.recent_servers.truncate(RECENT_SERVERS);
+    }
+
+    /// Adds a favourite, or renames the one that's there
+    pub fn favour(&mut self, name: &str, address: &str) {
+        let (name, address) = (name.trim(), address.trim());
+        if address.is_empty() {
+            return;
+        }
+        if let Some(known) = self.featured_servers.iter_mut().find(|s| s.is_at(address)) {
+            known.name = name.to_owned();
+            return;
+        }
+        let recent = self.recent_servers.iter().find(|s| s.is_at(address)).cloned().unwrap_or_default();
+        self.featured_servers.push(Server { name: name.to_owned(), address: address.to_owned(), ..recent });
+    }
 }
 
 /// The BRTHRHD Client this one grew out of
@@ -361,6 +477,28 @@ impl UpdateMode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn servers_that_were_played_on() {
+        let mut home = Home::default();
+        let now = Utc::now();
+        home.favour(" Mine ", "play.example.com");
+        home.remember_server("play.example.com:25565", 3, now);
+        home.remember_server("other.net", 4, now);
+        home.remember_server("OTHER.net", 5, now);
+        let shown: Vec<_> = home.servers().map(|(s, best)| (s.shown(), s.instance, best)).collect();
+        assert_eq!(shown, [("Mine", Some(3), true), ("other.net", Some(5), false)]);
+        home.favour("", "other.net");
+        home.favour("", "  ");
+        assert_eq!(home.servers().filter(|(_, best)| *best).count(), 2);
+        assert_eq!(home.featured_servers[1].instance, Some(5));
+        for n in 0..20 {
+            home.remember_server(&format!("s{n}"), 1, now);
+        }
+        assert_eq!(home.recent_servers.len(), RECENT_SERVERS);
+        let old: Home = serde_json::from_str(r#"{"recent_servers":[{"name":"","address":"a.b"}]}"#).unwrap();
+        assert_eq!(old.recent_servers[0].joined, None);
+    }
 
     #[test]
     fn a_file_without_us_gives_the_defaults() {

@@ -24,6 +24,8 @@ impl Component for InviteJoinPopup {
         match use_invite_join() {
             None => rect().into_element(),
             Some(InviteJoinPrompt::Pick { invite_id, clusters }) => ClusterPickerModal {
+                title: None,
+                footer: None,
                 selected: None,
                 only: Some(clusters),
                 on_close,

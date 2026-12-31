@@ -6,15 +6,14 @@ use std::time::Duration;
 
 use brthrhd::cosmetics::{self, Wardrobe};
 use brthrhd::party::{Client, Event, Playing, Status};
-use brthrhd::settings::{Server, Settings};
+use brthrhd::settings::Settings;
 use oneclient_events::{GameEvent, LaunchStage, Signal};
 use parking_lot::Mutex;
 use tokio::sync::{broadcast, mpsc};
 
+use crate::clusters::Cluster;
 use crate::state::LauncherState;
 
-/// Servers kept for the quick play row
-const RECENT_SERVERS: usize = 12;
 /// How often games are asked what was changed on their own screens
 const GAME_POLL: Duration = Duration::from_millis(1500);
 
@@ -75,6 +74,16 @@ impl Additions {
         tokio::spawn(follow_games(Arc::clone(state), inbox));
         tokio::spawn(follow_party(Arc::clone(state), state.additions.party.events()));
         tokio::spawn(poll_games(Arc::clone(state)));
+    }
+}
+
+/// An instance, as others are told of it
+#[must_use]
+pub fn playing(cluster: &Cluster) -> Playing {
+    Playing {
+        name: cluster.name.clone(),
+        mc_version: cluster.mc_version.clone(),
+        loader: if cluster.mc_loader.is_modded() { cluster.mc_loader.to_string() } else { String::new() },
     }
 }
 
@@ -147,11 +156,7 @@ async fn follow_games(state: Arc<LauncherState>, mut events: mpsc::UnboundedRece
         match event {
             GameEvent::Stage { cluster_id, stage: LaunchStage::Running } => {
                 let playing = match state.clusters.get(cluster_id).await {
-                    Ok(cluster) => Playing {
-                        name: cluster.name.clone(),
-                        mc_version: cluster.mc_version.clone(),
-                        loader: if cluster.mc_loader.is_modded() { cluster.mc_loader.to_string() } else { String::new() },
-                    },
+                    Ok(cluster) => playing(&cluster),
                     Err(_) => Playing::default(),
                 };
                 party.game_started(cluster_id, playing);
@@ -185,8 +190,11 @@ async fn follow_party(state: Arc<LauncherState>, mut events: broadcast::Receiver
                     wardrobe.set_game_ticket(ticket.as_deref());
                 }
             }
-            Event::JoinedServer { address, .. } => {
-                change_settings(&state, |s| remember_server(&mut s.home.recent_servers, &address)).await;
+            Event::JoinedServer { instance, address } => {
+                // not the way into a friend's world
+                if !address.starts_with("127.0.0.1") {
+                    change_settings(&state, |s| s.home.remember_server(&address, instance, chrono::Utc::now())).await;
+                }
             }
             Event::Message { from, message } if state.settings.read().brthrhd.party.message_in_game => {
                 for id in state.games.running_ids() {
@@ -198,17 +206,6 @@ async fn follow_party(state: Arc<LauncherState>, mut events: broadcast::Receiver
             _ => {}
         }
     }
-}
-
-fn remember_server(servers: &mut Vec<Server>, address: &str) {
-    let address = address.strip_suffix(":25565").unwrap_or(address);
-    let known = servers.iter().position(|s| s.address.eq_ignore_ascii_case(address));
-    let server = known.map_or_else(
-        || Server { name: String::new(), address: address.to_owned() },
-        |at| servers.remove(at),
-    );
-    servers.insert(0, server);
-    servers.truncate(RECENT_SERVERS);
 }
 
 async fn poll_games(state: Arc<LauncherState>) {
