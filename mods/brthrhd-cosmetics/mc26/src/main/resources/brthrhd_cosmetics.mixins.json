@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.brthrhd.cosmetics.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "FontManagerMixin",
+    "PlayerTabOverlayMixin",
+    "GameRendererMixin",
+    "HudMixin",
+    "KeyMappingMixin",
+    "MinecraftMixin",
+    "AbstractClientPlayerMixin",
+    "AvatarRendererMixin",
+    "AvatarRenderStateMixin",
+    "LivingEntityRendererMixin",
+    "LocalPlayerMixin",
+    "WingsLayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
