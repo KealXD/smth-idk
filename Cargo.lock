@@ -759,6 +759,7 @@ dependencies = [
  "futures-util",
  "log",
  "pin-project-lite",
+ "tokio",
  "tungstenite 0.28.0",
 ]
 
@@ -1085,6 +1086,7 @@ name = "brthrhd"
 version = "2.16.1"
 dependencies = [
  "arc-swap",
+ "async-tungstenite 0.32.1",
  "base64 0.23.1",
  "bytes 1.12.1",
  "chrono",

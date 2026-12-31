@@ -13,6 +13,7 @@ pub mod launch;
 pub mod mod_plan;
 pub mod modrinth;
 pub mod name_colours;
+pub mod party;
 pub mod settings;
 pub mod vconfig;
 pub mod version;
