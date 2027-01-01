@@ -17,6 +17,7 @@ use oneclient_polyplus::colors::{self, AURA_SLOT, Palette, SavedColors};
 use uuid::Uuid;
 
 use super::player_profile::FetchPlayerProfileQuery;
+use crate::brthrhd::saved_skins::{self, Change};
 use crate::components::CosmeticBundle;
 use crate::i18n::{t, tf};
 
@@ -286,11 +287,12 @@ async fn add_worn_skin(
     model: SkinModel,
     name: Option<&str>,
 ) -> Result<api::SkinInfo, PlusError> {
-    let info = api::add_skin(account, hash, model, name).await?;
+    let info = saved_skins::add(account, hash, model, name)?;
     if info.model == model {
         return Ok(info);
     }
-    match api::update_skin(account, info.id, &serde_json::json!({ "model": model })).await {
+    let arms = Change { slim: Some(model == SkinModel::Slim), ..Change::default() };
+    match saved_skins::change(account, info.id, arms) {
         Ok(updated) => Ok(updated),
         Err(err) => {
             tracing::warn!(
@@ -471,9 +473,7 @@ impl QueryCapability for SkinsQuery {
 
     async fn run(&self, keys: &Self::Keys) -> Result<Self::Ok, Self::Err> {
         let account = fresh_account(keys.account).await?;
-        let list = api::list_skins(&account)
-            .await
-            .map_err(|err| list_message(err, t("oneclient.wardrobe.list.skins_unavailable")))?;
+        let list = saved_skins::list(&account).map_err(plus_message)?;
         if let Ok(profile) = mojang_profile(&account).await
             && !already_recorded(account.id, &profile).await
             && matches!(
@@ -481,7 +481,7 @@ impl QueryCapability for SkinsQuery {
                 Ok(Some(_))
             )
         {
-            return Ok(api::list_skins(&account).await.unwrap_or(list));
+            return Ok(saved_skins::list(&account).unwrap_or(list));
         }
         Ok(list)
     }
@@ -1154,6 +1154,10 @@ async fn sync_active_outfit(
     profile: &MojangFullPlayerProfile,
     change: LookChange,
 ) -> bool {
+    // outfits are on OneClient's service
+    if oneclient_common::consent::declined() {
+        return true;
+    }
     let list = match api::list_outfits(account).await {
         Ok(list) => list,
         Err(PlusError::Api { status: 404, .. }) => return true,
@@ -1393,23 +1397,19 @@ async fn run_action(account: &MinecraftAccount, action: &WardrobeAction) -> Resu
             } else {
                 SkinModel::Classic
             };
-            api::add_skin(account, &hash, model, Some(&exact))
-                .await
-                .map_err(plus_message)?;
+            saved_skins::add(account, &hash, model, Some(&exact)).map_err(plus_message)?;
             Ok(tf("oneclient.wardrobe.skin.saved_player", &[&exact]))
         }
         WardrobeAction::RenameSkin { id, old, name, .. } => {
-            let skin = api::update_skin(account, *id, &serde_json::json!({ "name": name.trim() }))
-                .await
-                .map_err(plus_message)?;
+            let renamed = Change { name: Some(name.clone()), ..Change::default() };
+            let skin = saved_skins::change(account, *id, renamed).map_err(plus_message)?;
             Ok(tf("oneclient.wardrobe.renamed", &[&old, &skin.name]))
         }
         WardrobeAction::FavoriteSkin {
             id, name, favorite, ..
         } => {
-            api::update_skin(account, *id, &serde_json::json!({ "favorite": favorite }))
-                .await
-                .map_err(plus_message)?;
+            let liked = Change { favorite: Some(*favorite), ..Change::default() };
+            saved_skins::change(account, *id, liked).map_err(plus_message)?;
             Ok(if *favorite {
                 tf("oneclient.wardrobe.favorite.added", &[&name])
             } else {
@@ -1423,7 +1423,6 @@ async fn run_action(account: &MinecraftAccount, action: &WardrobeAction) -> Resu
             slim,
             ..
         } => {
-            let model = if *slim { "slim" } else { "classic" };
             let worn = worn_hash(&fresh_profile(account).await?)
                 .is_some_and(|hash| api::texture_hash(url).as_deref() == Some(hash.as_str()));
             if worn {
@@ -1438,9 +1437,8 @@ async fn run_action(account: &MinecraftAccount, action: &WardrobeAction) -> Resu
                         .map_err(mojang_write_failed(account.id))?;
                 remember_profile(account, profile).await;
             }
-            api::update_skin(account, *id, &serde_json::json!({ "model": model }))
-                .await
-                .map_err(plus_message)?;
+            let arms = Change { slim: Some(*slim), ..Change::default() };
+            saved_skins::change(account, *id, arms).map_err(plus_message)?;
             Ok(if *slim {
                 tf("oneclient.wardrobe.skin.arms.slim", &[&name])
             } else {
@@ -1448,7 +1446,7 @@ async fn run_action(account: &MinecraftAccount, action: &WardrobeAction) -> Resu
             })
         }
         WardrobeAction::DeleteSkin { id, name, .. } => {
-            api::delete_skin(account, *id).await.map_err(plus_message)?;
+            saved_skins::remove(account, *id).map_err(plus_message)?;
             forget_recorded(account.id, *id).await;
             Ok(tf("oneclient.wardrobe.deleted", &[&name]))
         }

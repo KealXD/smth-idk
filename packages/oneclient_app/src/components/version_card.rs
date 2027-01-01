@@ -43,7 +43,7 @@ impl VersionCard {
 
     pub fn selection_only(mut self, cluster: &Cluster) -> Self {
         self.show_play = false;
-        self.title = cluster.display_name();
+        self.title = crate::utils::builtin_oneclient_title(cluster).unwrap_or_else(|| cluster.display_name());
         // A built-in instance is named after its version, so only other names need it here
         self.caption = [cluster.mc_version.clone(), cluster.mc_loader.to_string()]
             .into_iter()

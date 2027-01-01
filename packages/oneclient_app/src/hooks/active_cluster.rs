@@ -19,22 +19,6 @@ pub fn use_active_cluster_id() -> State<Option<ClusterId>> {
     consume_root_context::<ActiveClusterState>().0
 }
 
-/// Startup curtain stays up past the Startup route until home content settles
-/// so the app never reveals a half-populated home
-#[derive(Clone, Copy)]
-pub struct SplashState {
-    pub active: State<bool>,
-    pub home_ready: State<bool>,
-}
-
-pub fn use_provide_splash(state: SplashState) {
-    use_provide_root_context(move || state);
-}
-
-pub fn use_splash() -> SplashState {
-    consume_root_context::<SplashState>()
-}
-
 /// The settings value the window was built from, carried in from startup because
 /// the settings channel is still on its defaults during the first frames
 #[derive(Clone, Copy)]

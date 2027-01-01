@@ -97,7 +97,11 @@ fn section_tabs() -> [(Section, &'static str, IconType); 3] {
     [
         (
             Section::Cosmetics,
-            t("oneclient.wardrobe.section.cosmetics"),
+            if oneclient_common::consent::declined() {
+                t("oneclient.wardrobe.capes.minecraft.title")
+            } else {
+                t("oneclient.wardrobe.section.cosmetics")
+            },
             IconType::Colors,
         ),
         (
@@ -220,6 +224,11 @@ fn owned_set(plus: Option<&PlayerCosmetics>) -> HashSet<i32> {
 impl WardrobeData {
     pub fn plus_available(&self) -> bool {
         self.plus.is_some() || self.plus_error.is_none()
+    }
+
+    /// Only outfits need OneClient's service
+    fn has_section(&self, section: Section) -> bool {
+        section != Section::Outfits || self.plus_available()
     }
 
     pub fn matches(&self, name: &str) -> bool {
@@ -1065,10 +1074,13 @@ fn settled_error<Q: QueryCapability<Err = String>>(query: &UseQuery<Q>) -> Optio
 
 impl WardrobeQueries {
     fn error(&self) -> Option<String> {
-        settled_error(&self.look)
+        let kept_here = settled_error(&self.look).or_else(|| settled_error(&self.skins));
+        if oneclient_common::consent::declined() {
+            return kept_here;
+        }
+        kept_here
             .or_else(|| settled_error(&self.plus))
             .or_else(|| settled_error(&self.outfits))
-            .or_else(|| settled_error(&self.skins))
             .or_else(|| settled_error(&self.store))
     }
 }
@@ -1209,11 +1221,9 @@ impl Component for WardrobeBody {
             return centered_spinner(t("oneclient.wardrobe.page.loading"));
         }
 
-        let current_section = if data.plus_available() {
-            *section.read()
-        } else {
-            Section::Cosmetics
-        };
+        let current_section = Some(*section.read())
+            .filter(|section| data.has_section(*section))
+            .unwrap_or(Section::Cosmetics);
         let history = *show_history.read() && data.plus_available();
         let ctx = GridCtx {
             data: &data,
@@ -1503,11 +1513,7 @@ impl Header {
         let mut show_cart = shared.show_cart;
         let store_enabled = data.plus_available();
         let history = *show_history.read() && store_enabled;
-        let sections: Vec<(Section, &str, IconType)> = if store_enabled {
-            section_tabs().to_vec()
-        } else {
-            vec![section_tabs()[0]]
-        };
+        let sections = section_tabs().into_iter().filter(|(section, ..)| data.has_section(*section));
 
         let mut chips = rect().horizontal().spacing(8.);
         for (target, text, icon) in sections {
@@ -1620,6 +1626,7 @@ impl Header {
                     .text(tf("oneclient.wardrobe.cart.button", &[&cart_size]))
             }));
 
+        let has_labels = !labels.is_empty();
         let left = if history {
             rect()
                 .width(Size::flex(1.0))
@@ -1668,7 +1675,7 @@ impl Header {
                 chips,
                 actions,
             ))
-            .maybe_child((history || current == Section::Cosmetics).then_some(bottom))
+            .maybe_child((history || (current == Section::Cosmetics && has_labels)).then_some(bottom))
             .into_element()
     }
 }

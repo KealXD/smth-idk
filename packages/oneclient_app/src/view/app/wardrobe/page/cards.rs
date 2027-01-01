@@ -81,6 +81,9 @@ fn store_missing(data: &WardrobeData, kind: CosmeticType) -> bool {
 }
 
 pub(super) fn cosmetics_content(ctx: &GridCtx) -> Vec<Block> {
+    if oneclient_common::consent::declined() {
+        return cape_groups(ctx);
+    }
     let data = ctx.data;
     let mut out = Vec::new();
     let searching = !data.query.trim().is_empty();
@@ -199,6 +202,10 @@ fn cape_groups(ctx: &GridCtx) -> Vec<Block> {
                 );
             }
         }
+    }
+
+    if oneclient_common::consent::declined() {
+        return out;
     }
 
     out.push(Block::heading(

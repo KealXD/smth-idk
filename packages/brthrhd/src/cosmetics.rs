@@ -148,7 +148,7 @@ pub fn cape_size_ok(width: u32, height: u32) -> bool {
     width == height * 2 && (MIN_CAPE_WIDTH..=MAX_CAPE_WIDTH).contains(&width)
 }
 
-fn write_atomic(path: &Path, data: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_atomic(path: &Path, data: &[u8]) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }

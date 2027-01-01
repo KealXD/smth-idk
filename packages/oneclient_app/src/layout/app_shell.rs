@@ -2,7 +2,6 @@ use bytes::Bytes;
 use freya::animation::*;
 use freya::engine::prelude::{Paint, SamplingOptions, SkData, SkImage, SkRect};
 use freya::prelude::*;
-use freya::query::QueryStateData;
 use freya::router::*;
 use freya_core::integration::ACCESSIBILITY_ROOT_ID;
 use skia_safe::canvas::SrcRectConstraint;
@@ -27,7 +26,7 @@ use crate::hooks::{
     BrowserTypeState, DataPackWorldState, settled_or_loading, use_active_cluster_id, use_clusters,
     use_current_account, use_dispatch, use_game_snapshot, use_launcher, use_provide_active_cluster,
     use_provide_browser_compat, use_provide_browser_state, use_provide_browser_type,
-    use_provide_datapack_world, use_splash, use_upload_log,
+    use_provide_datapack_world, use_upload_log,
 };
 use crate::theme::{colors, rounded, text_size};
 use crate::utils::home_cluster;
@@ -407,24 +406,6 @@ impl Component for AppHomeBackground {
             && home_parallax_visible(on_home, page_open, &theme);
         let clusters_query = use_clusters();
         let active_id = use_active_cluster_id();
-        let launcher = use_launcher();
-        let splash = use_splash();
-
-        // The home view is populated once these settle which releases the splash curtain
-        let clusters_settled = matches!(
-            &*clusters_query.read().state(),
-            QueryStateData::Settled { .. }
-        );
-        let home_ready = clusters_settled && !launcher.fetching;
-        use_side_effect_with_deps(&home_ready, move |&ready| {
-            if ready {
-                let mut flag = splash.home_ready;
-                if !*flag.peek() {
-                    flag.set(true);
-                }
-            }
-        });
-
         let (art, art_dep) = {
             let reader = clusters_query.read();
             let state = reader.state();

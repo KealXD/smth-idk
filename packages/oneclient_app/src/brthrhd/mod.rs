@@ -11,6 +11,7 @@ pub mod lobby;
 pub mod look;
 pub mod optimise;
 pub mod paint;
+pub mod saved_skins;
 pub mod settings;
 pub mod skins;
 pub mod social;

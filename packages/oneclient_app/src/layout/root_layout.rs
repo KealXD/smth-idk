@@ -5,13 +5,12 @@ use crate::components::{
     AccountSwitcher, BlockedDownloadsPopup, BundleChoicesPopup, ClusterUpdatePopup, ControlCenter,
     FlaggedInstallPopup, GenericPromptOverlay, IncompatibleInstallPopup, InviteJoinPopup,
     JavaPromptOverlay, MicrosoftJavaPromptOverlay, ModpackConfirmPopup, NotificationCenter,
-    OptionalModsPopup, PackageUpdatePopup, ReleaseMigrationPopup, SplashCurtain, StatusBar, Toasts,
+    OptionalModsPopup, PackageUpdatePopup, ReleaseMigrationPopup, StatusBar, Toasts,
     TooltipHost, UnpublishedImportPopup, UpdatePromptOverlay, use_provide_home_stack,
     use_provide_tooltips,
 };
 use crate::hooks::{
-    SplashState, use_provide_overlay_claims, use_provide_search_targets, use_provide_splash,
-};
+    use_provide_overlay_claims, use_provide_search_targets, };
 use crate::layout::{
     ControllerPrompts, ControllerSupport, HomeArtPrefetch, PendingLaunchDriver, SharedFocusRing,
     use_ipc_commands, use_provide_back_trail,
@@ -25,9 +24,6 @@ pub struct RootLayout;
 
 impl Component for RootLayout {
     fn render(&self) -> impl IntoElement {
-        let active = use_state(|| false);
-        let home_ready = use_state(|| false);
-        use_provide_splash(SplashState { active, home_ready });
         use_provide_overlay_claims();
         use_provide_search_targets();
         use_provide_tooltips();
@@ -80,7 +76,6 @@ impl Component for RootLayout {
             .child(crate::brthrhd::social::PartyToasts)
             .child(crate::brthrhd::graphics::SlowGraphics)
             .child(TooltipHost)
-            .child(SplashCurtain)
             .child(AnimationClockDriver)
             .child(ControllerSupport)
             .child(SharedFocusRing)

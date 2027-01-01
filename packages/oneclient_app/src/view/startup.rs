@@ -1,26 +1,20 @@
 use std::time::Duration;
 
-use freya::animation::{AnimNum, Ease, Function, OnCreation, OnFinish, use_animation};
 use freya::{prelude::*, router::*};
 
-use crate::AppAssets;
 use crate::Route;
-use crate::components::{Button, progress_track};
+use crate::components::Button;
 use crate::hooks::use_dispatch;
 use crate::hooks::{
     use_launcher, use_notifications_snapshot,
-    use_settings_snapshot, use_splash,
+    use_settings_snapshot,
 };
 use crate::i18n::{t, tf};
 use crate::theme::{colors, rounded, text_size};
 
-/// A start that takes longer than this (the first one downloads things) says what it's doing. A usual one is over
-/// by then and shows nothing.
+/// There's no loading screen: the window opens on its first page. Only a start that hangs for this long, say on an
+/// upgrade of the database, says in a line that it's still at it.
 const QUIET: Duration = Duration::from_secs(4);
-
-/// Startup is a sequence of boolean gates, not measurable work, so the bar steps
-/// once per gate the launcher clears instead of tracking bytes
-const STARTUP_STEPS: u8 = 3;
 
 #[derive(PartialEq)]
 struct RecoveryActions {
@@ -74,7 +68,6 @@ impl Component for Startup {
         let launcher = use_launcher();
         let settings = use_settings_snapshot();
         let notifications = use_notifications_snapshot();
-        let splash = use_splash();
 
         let mut slow = use_state(|| false);
         use_hook(move || {
@@ -84,30 +77,7 @@ impl Component for Startup {
             });
         });
 
-        let mut intro = use_animation(|_| {
-            AnimNum::new(0., 1.)
-                .time(620)
-                .ease(Ease::Out)
-                .function(Function::Cubic)
-        });
-
-        let pulse = use_animation(|conf| {
-            conf.on_creation(OnCreation::Run);
-            conf.on_finish(OnFinish::reverse());
-            AnimNum::new(0.82, 1.0)
-                .time(1600)
-                .ease(Ease::InOut)
-                .function(Function::Sine)
-        });
-
         let tells = launcher.error.is_some() || *slow.read();
-        use_side_effect_with_deps(&tells, move |tells| {
-            if *tells {
-                intro.start();
-            }
-        });
-
-        let logo = use_memo(|| AppAssets::get_bytes("logo.svg").unwrap_or_default());
 
         if launcher.needs_location {
             let _ = RouterContext::get().replace(Route::OnboardingWelcome {});
@@ -121,64 +91,33 @@ impl Component for Startup {
                 Route::Home {}
             };
 
-            let heading_to_onboarding = matches!(destination, Route::OnboardingWelcome { .. });
-            if !heading_to_onboarding || !launcher.fetching {
-                // Raise the splash curtain so the hard route swap is hidden until Home settles onboarding animates itself
-                if !heading_to_onboarding {
-                    let mut active = splash.active;
-                    let mut home_ready = splash.home_ready;
-                    home_ready.set(false);
-                    active.set(true);
-                }
-                let _ = RouterContext::get().replace(destination);
-                return rect().into_element();
-            }
+            let _ = RouterContext::get().replace(destination);
+            return rect().into_element();
         }
 
         let active = notifications.inbox.iter().find(|entry| entry.is_loading);
 
-        let (message, detail, step): (String, Option<String>, u8) =
-            if let Some(err) = launcher.error.as_deref() {
-                let step = if launcher.ready { 2 } else { 1 };
-                (
-                    t("oneclient.startup.error").to_string(),
-                    Some(err.to_string()),
-                    step,
-                )
-            } else if let Some(entry) = active {
-                let detail = entry
-                    .tasks
-                    .iter()
-                    .find(|t| t.total == 0 || t.current < t.total)
-                    .map(|t| t.label.clone())
-                    .or_else(|| entry.progress.map(|(c, t)| format!("{c} / {t}")));
-                (entry.title.clone(), detail, 3)
-            } else if launcher.ready {
-                (t("oneclient.startup.fetching").to_string(), None, 2)
-            } else {
-                (t("oneclient.startup.starting").to_string(), None, 1)
-            };
+        let (message, detail) = if let Some(err) = launcher.error.as_deref() {
+            (t("oneclient.startup.error").to_string(), Some(err.to_string()))
+        } else if let Some(entry) = active {
+            let detail = entry
+                .tasks
+                .iter()
+                .find(|t| t.total == 0 || t.current < t.total)
+                .map(|t| t.label.clone())
+                .or_else(|| entry.progress.map(|(c, t)| format!("{c} / {t}")));
+            (entry.title.clone(), detail)
+        } else {
+            (t("oneclient.startup.starting").to_string(), None)
+        };
 
         let is_error = launcher.error.is_some();
-
-        let appear = intro.get().value();
-        let rise = (1.0 - appear) * 16.;
-        let breath = pulse.read().value();
 
         let dot_color = if is_error {
             colors::danger()
         } else {
             colors::brand()
         };
-
-        let filled = f32::from(step) / f32::from(STARTUP_STEPS + 1) * 100.;
-
-        let progress = rect().width(Size::px(288.)).child(progress_track(
-            filled,
-            4.,
-            dot_color,
-            colors::fg_primary().with_a(30),
-        ));
 
         let loading_row = rect()
             .horizontal()
@@ -198,26 +137,7 @@ impl Component for Startup {
                     .color(colors::fg_primary().with_a(180)),
             );
 
-        let mut content = rect()
-            .center()
-            .vertical()
-            .spacing(14.)
-            .child(
-                SvgViewer::new(("logo.svg", logo.read().cloned()))
-                    .show_loader(false)
-                    .width(Size::px(288.))
-                    .height(Size::px(60.))
-                    .color(colors::fg_primary()),
-            )
-            .child(
-                label()
-                    .text(t("oneclient.startup.tagline"))
-                    .font_size(text_size(15.))
-                    .color(colors::fg_primary().with_a(140)),
-            )
-            .child(rect().height(Size::px(14.)))
-            .child(loading_row)
-            .child(progress);
+        let mut content = rect().center().vertical().spacing(14.).child(loading_row);
 
         if let Some(detail) = detail {
             content = content.child(
@@ -248,9 +168,7 @@ impl Component for Startup {
             .position(Position::new_absolute())
             .width(Size::fill())
             .height(Size::fill())
-            .center()
-            .opacity(appear * breath)
-            .margin(Gaps::new(rise, 0., 0., 0.));
+            .center();
 
         rect()
             .width(Size::fill())

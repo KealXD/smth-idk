@@ -33,16 +33,8 @@ impl Component for SettingsApis {
             let v = settings.curseforge_api_key.clone().unwrap_or_default();
             move || v
         });
-        let custom_api_endpoint = use_state({
-            let v = settings.custom_api_endpoint.clone().unwrap_or_default();
-            move || v
-        });
         let custom_meta_url_base = use_state({
             let v = settings.custom_meta_url_base.clone().unwrap_or_default();
-            move || v
-        });
-        let custom_plus_endpoint = use_state({
-            let v = settings.custom_plus_endpoint.clone().unwrap_or_default();
             move || v
         });
 
@@ -50,9 +42,7 @@ impl Component for SettingsApis {
         use_side_effect(move || {
             let modrinth = modrinth_key.read().clone();
             let curseforge = curseforge_key.read().clone();
-            let endpoint = custom_api_endpoint.read().clone();
             let meta_url_base = custom_meta_url_base.read().clone();
-            let plus_endpoint = custom_plus_endpoint.read().clone();
             if *first.peek() {
                 first.set(false);
                 return;
@@ -60,9 +50,7 @@ impl Component for SettingsApis {
             dispatch.edit_settings(|settings| {
                 settings.modrinth_api_key = normalize(&modrinth);
                 settings.curseforge_api_key = normalize(&curseforge);
-                settings.custom_api_endpoint = normalize(&endpoint);
                 settings.custom_meta_url_base = normalize(&meta_url_base);
-                settings.custom_plus_endpoint = normalize(&plus_endpoint);
             });
         });
 
@@ -99,18 +87,6 @@ impl Component for SettingsApis {
             )))
             .child(settings_row(
                 IconType::Globe01,
-                t("oneclient.settings.apis.custom_endpoint.title"),
-                t("oneclient.settings.apis.custom_endpoint.description"),
-                resettable(
-                    TextInput::new(custom_api_endpoint)
-                        .placeholder(t("oneclient.common.default"))
-                        .width(settings_control_width()),
-                    custom_api_endpoint,
-                    String::new(),
-                ),
-            ))
-            .child(settings_row(
-                IconType::Globe01,
                 t("oneclient.settings.apis.meta_url_base.title"),
                 t("oneclient.settings.apis.meta_url_base.description"),
                 resettable(
@@ -118,18 +94,6 @@ impl Component for SettingsApis {
                         .placeholder(t("oneclient.common.default"))
                         .width(settings_control_width()),
                     custom_meta_url_base,
-                    String::new(),
-                ),
-            ))
-            .child(settings_row(
-                IconType::Globe01,
-                t("oneclient.settings.apis.custom_plus_endpoint.title"),
-                t("oneclient.settings.apis.custom_plus_endpoint.description"),
-                resettable(
-                    TextInput::new(custom_plus_endpoint)
-                        .placeholder(t("oneclient.common.default"))
-                        .width(settings_control_width()),
-                    custom_plus_endpoint,
                     String::new(),
                 ),
             ))
@@ -155,28 +119,6 @@ inventory::submit! {
         title: "oneclient.layout.search.apis.curseforge_key.title",
         description: "oneclient.settings.apis.curseforge_key.description",
         keywords: &["curseforge", "api key"],
-        route: Route::SettingsApis {},
-    }
-}
-
-inventory::submit! {
-    SearchItem {
-        id: "apis.custom_endpoint",
-        icon: IconType::Globe01,
-        title: "oneclient.settings.apis.custom_endpoint.title",
-        description: "oneclient.settings.apis.custom_endpoint.description",
-        keywords: &["endpoint", "api", "backend", "url"],
-        route: Route::SettingsApis {},
-    }
-}
-
-inventory::submit! {
-    SearchItem {
-        id: "apis.custom_plus_endpoint",
-        icon: IconType::Globe01,
-        title: "oneclient.settings.apis.custom_plus_endpoint.title",
-        description: "oneclient.settings.apis.custom_plus_endpoint.description",
-        keywords: &["endpoint", "poly+", "plus", "chat", "staging", "url"],
         route: Route::SettingsApis {},
     }
 }

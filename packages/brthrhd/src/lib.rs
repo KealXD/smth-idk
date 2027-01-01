@@ -20,6 +20,7 @@ pub mod name_colours;
 pub mod optimise;
 pub mod party;
 pub mod polyplus;
+pub mod saved_skins;
 pub mod settings;
 pub mod skins;
 pub mod update;

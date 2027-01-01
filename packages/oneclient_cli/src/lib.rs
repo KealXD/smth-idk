@@ -48,7 +48,7 @@ pub struct Cli {
     #[arg(long, value_name = "CODE", allow_hyphen_values = true)]
     pub share: Option<String>,
 
-    /// A oneclient://launch/<folder> or oneclient://share/<code> link
+    /// A brthrhd://launch/<folder> or brthrhd://share/<code> link
     #[arg(value_name = "URL", hide = true)]
     pub url: Option<String>,
 

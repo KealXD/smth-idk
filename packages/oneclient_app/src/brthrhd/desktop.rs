@@ -17,20 +17,21 @@ fn show(title: &str, body: &str, clicked: impl FnOnce() + Send + 'static) -> Res
 
     const NAME: &str = "org.freedesktop.Notifications";
     const PATH: &str = "/org/freedesktop/Notifications";
-    const ICON: &str = "brthrhd-reincarnated";
 
+    // the icon and the entry go by another name in a Flatpak
+    let icon = std::env::var("FLATPAK_ID").unwrap_or_else(|_| "brthrhd-reincarnated".to_owned());
     let bus = zbus::blocking::connection::Builder::session()?.method_timeout(Duration::from_secs(10)).build()?;
     let service = zbus::blocking::Proxy::new(&bus, NAME, PATH, NAME)?;
     // before the question, so an answer can't come too early
     let mut signals = service.receive_all_signals()?;
     let body = body.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-    let hints = HashMap::from([("category", Value::from("im.received")), ("desktop-entry", Value::from(ICON))]);
+    let hints = HashMap::from([("category", Value::from("im.received")), ("desktop-entry", Value::from(icon.as_str()))]);
     let id: u32 = service.call(
         "Notify",
         &(
             crate::constants::WINDOW_TITLE,
             0u32,
-            ICON,
+            icon.as_str(),
             title,
             body.as_str(),
             vec!["default", crate::i18n::t("brthrhd.desktop.open")],
