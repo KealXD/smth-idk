@@ -470,6 +470,23 @@ async fn a_zip_with_several_instances_yields_all_of_them_and_moves_their_files()
     discard_instance_archive(&opened.workdir).await;
 }
 
+#[cfg(not(windows))]
+fn open_folder(folder: &std::path::Path) -> std::io::Result<std::fs::File> {
+    std::fs::File::open(folder)
+}
+
+/// Windows opens a folder only when told that it is one, and changes its times only when asked for that right
+#[cfg(windows)]
+fn open_folder(folder: &std::path::Path) -> std::io::Result<std::fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_WRITE_ATTRIBUTES: u32 = 0x100;
+    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    std::fs::OpenOptions::new()
+        .access_mode(FILE_WRITE_ATTRIBUTES)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .open(folder)
+}
+
 #[tokio::test]
 async fn the_startup_sweep_removes_only_stale_import_folders_of_its_own() {
     let _state = oneclient_core::dev::ephemeral_state().await.unwrap();
@@ -479,10 +496,7 @@ async fn the_startup_sweep_removes_only_stale_import_folders_of_its_own() {
         let dir = staging.join(format!("{name}-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("region")).unwrap();
         if stale {
-            std::fs::File::open(&dir)
-                .unwrap()
-                .set_modified(old)
-                .unwrap();
+            open_folder(&dir).unwrap().set_modified(old).unwrap();
         }
         dir
     };
