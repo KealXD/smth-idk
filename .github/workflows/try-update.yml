@@ -1,0 +1,19 @@
+name: try-update
+on:
+  push:
+    branches: [try-update]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - shell: pwsh
+        run: ./packaging/windows/try_update.ps1 -From 1.0.0 -To 1.0.1
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: update-trial
+          path: trial
