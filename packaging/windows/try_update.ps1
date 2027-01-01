@@ -25,36 +25,49 @@ function Get-Screen {
     $image
 }
 
-# the middle of the dialog's purple button; the page's own button is dimmed while the dialog is open
-function Find-Button($image) {
+# the right end of the lowest purple button in a part of the screen
+function Find-Button($image, $left, $top, $right, $bottom) {
     $xs = @(); $ys = @()
-    for ($y = [int]($image.Height * 0.3); $y -lt $image.Height * 0.8; $y += 3) {
-        for ($x = [int]($image.Width * 0.3); $x -lt $image.Width * 0.8; $x += 3) {
+    for ($y = [int]($image.Height * $top); $y -lt $image.Height * $bottom; $y += 3) {
+        for ($x = [int]($image.Width * $left); $x -lt $image.Width * $right; $x += 3) {
             $c = $image.GetPixel($x, $y)
             if ([Math]::Abs($c.R - 139) -lt 6 -and [Math]::Abs($c.G - 92) -lt 6 -and [Math]::Abs($c.B - 246) -lt 6) { $xs += $x; $ys += $y }
         }
     }
     if ($xs.Count -lt 40) { return $null }
-    $b = $xs | Measure-Object -Minimum -Maximum; $h = $ys | Measure-Object -Maximum
-    , @([int](($b.Minimum + $b.Maximum) / 2), [int]($h.Maximum - 8))
+    , @([int](($xs | Measure-Object -Maximum).Maximum - 16), [int](($ys | Measure-Object -Maximum).Maximum - 12))
 }
 
-function Test-Update($name, $exe) {
+function Push-Button($button) {
+    [Mouse]::SetCursorPos($button[0], $button[1]) | Out-Null; Start-Sleep -Milliseconds 400
+    [Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80
+    [Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
+    [Mouse]::SetCursorPos(8, 300) | Out-Null   # a button under the mouse has another colour
+}
+
+function Test-Update($name, $exe, $pages) {
     Write-Host "--- $name"
     $p = Start-Process -FilePath $exe -PassThru
+    Start-Sleep 6
+    # a fresh installed copy first asks where its data goes
+    for ($page = 1; $page -le $pages; $page++) {
+        $next = Find-Button (Get-Screen) 0.7 0.8 1 0.93
+        if (-not $next) { throw "${name}: no Next on page $page" }
+        Push-Button $next; Start-Sleep 2
+        (Get-Screen).Save("$PWD\trial\$name-0-page-$page.png")
+    }
     $button = $null
     foreach ($i in 1..30) {
         Start-Sleep 2
         $shot = Get-Screen
-        $button = Find-Button $shot
+        # everything outside the dialog is dimmed, Next too
+        $button = if (-not (Find-Button $shot 0.7 0.8 1 0.93)) { Find-Button $shot 0.3 0.3 0.8 0.75 }
         if ($button) { break }
     }
     $shot.Save("$PWD\trial\$name-1-offer.png")
     if (-not $button) { throw "${name}: no update was offered" }
     Write-Host "offered after $(2 * $i) s, pressing $button"
-    [Mouse]::SetCursorPos($button[0], $button[1]) | Out-Null; Start-Sleep -Milliseconds 400
-    [Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80
-    [Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    Push-Button $button
     foreach ($i in 1..60) {
         Start-Sleep 2
         if ($i % 4 -eq 1 -and $i -lt 30) { (Get-Screen).Save("$PWD\trial\$name-2-after-$(2 * $i)s.png") }
@@ -79,7 +92,7 @@ try {
     Start-Process -FilePath (Resolve-Path old\setup.exe) -ArgumentList '/S' -Wait
     $there = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -like 'Brthrhd*'
     Write-Host "installed: $($there.DisplayVersion)"
-    Test-Update 'installed' "$($there.InstallLocation.Trim('"'))\brthrhd-reincarnated.exe"
+    Test-Update 'installed' "$($there.InstallLocation.Trim('"'))\brthrhd-reincarnated.exe" 2
     $there = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -like 'Brthrhd*'
     Write-Host "installed: $($there.DisplayVersion)"
 } catch { Write-Host $_; $failed += "$_" }
@@ -87,7 +100,7 @@ Copy-Item -Recurse "$env:APPDATA\KealXD\Brthrhd-Reincarnated\logs" trial\install
 Get-Process brthrhd* -ErrorAction SilentlyContinue | Stop-Process -Force
 try {
     Expand-Archive old\portable.zip portable
-    Test-Update 'portable' "$PWD\portable\Brthrhd-Reincarnated\brthrhd-reincarnated.exe"
+    Test-Update 'portable' "$PWD\portable\Brthrhd-Reincarnated\brthrhd-reincarnated.exe" 0
 } catch { Write-Host $_; $failed += "$_" }
 Copy-Item -Recurse "portable\Brthrhd-Reincarnated\data\logs" trial\portable-logs -ErrorAction SilentlyContinue
 if ($failed) { throw ($failed -join "`n") }
