@@ -215,9 +215,8 @@ fn main() {
     let mut builder = Builder::new_multi_thread();
     builder.enable_all().max_blocking_threads(64);
 
-    // Debug builds emit unoptimized async code that can overflow the default 2MB stack
-    #[cfg(debug_assertions)]
-    builder.thread_stack_size(3 * 1024 * 1024);
+    // Starting a game is a long way down, and in debug builds more than the default 2 MB. It's only reserved, not used.
+    builder.thread_stack_size(8 * 1024 * 1024);
 
     crash_report::stage("starting the async runtime");
     let rt = builder.build().unwrap();
