@@ -346,6 +346,8 @@ fn main() {
     .then(|| settings.brthrhd.alternate.path.clone());
     if alternate.is_some() {
         oneclient_app::brthrhd::alternate_start::announce();
+    } else if settings.brthrhd.splash.enabled && settings.animations_enabled && cli.launch_folder().is_none() {
+        oneclient_app::brthrhd::splash::plan(settings.brthrhd.look);
     }
 
     let window_config = main_window_config(

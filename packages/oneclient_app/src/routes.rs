@@ -2,7 +2,7 @@ use freya::prelude::*;
 use freya::router::*;
 
 use crate::brthrhd::settings::{
-    SettingsAbout, SettingsAlternateVersion, SettingsGame, SettingsLobby, SettingsParty,
+    SettingsAbout, SettingsAlternateVersion, SettingsExtras, SettingsGame, SettingsLobby, SettingsParty,
 };
 use crate::i18n::t;
 use crate::layout::AppShell;
@@ -144,6 +144,8 @@ pub enum Route {
                 SettingsParty {},
                 #[route("/app/settings/game")]
                 SettingsGame {},
+                #[route("/app/settings/extras")]
+                SettingsExtras {},
                 #[route("/app/settings/alternate-version")]
                 SettingsAlternateVersion {},
                 #[route("/app/settings/about")]
@@ -206,6 +208,7 @@ impl Route {
             Route::SettingsLobby { .. } => t("brthrhd.settings.tab.lobby"),
             Route::SettingsParty { .. } => t("brthrhd.settings.tab.party"),
             Route::SettingsGame { .. } => t("brthrhd.settings.tab.game"),
+            Route::SettingsExtras { .. } => t("brthrhd.settings.tab.extras"),
             Route::SettingsAlternateVersion { .. } => t("brthrhd.settings.tab.alternate"),
             Route::SettingsAbout { .. } => t("brthrhd.settings.tab.about"),
             // Route::SettingsFeedback { .. } => "Feedback".to_string(),

@@ -72,19 +72,9 @@ impl Component for SettingsLobby {
                 IconType::Rocket02,
                 t("brthrhd.settings.lobby.launch.title"),
                 t("brthrhd.settings.lobby.launch.description"),
-                rect()
-                    .horizontal()
-                    .cross_align(Alignment::Center)
-                    .spacing(8.)
-                    .child(edit.choice(ours.launch_style, LaunchStyle::ALL, launch_name, |s, v| s.launch_style = v))
-                    .maybe_child((ours.launch_style != LaunchStyle::Off).then(|| {
-                        Button::new()
-                            .secondary()
-                            .small()
-                            .on_press(move |_| crate::brthrhd::launch_show::preview(ours.launch_style))
-                            .text(t("brthrhd.settings.lobby.launch.preview"))
-                    })),
+                edit.choice(ours.launch_style, LaunchStyle::ALL, launch_name, |s, v| s.launch_style = v),
             ))
+            .child(super::sequences::Sequences)
             .child(section_header(t("brthrhd.settings.lobby.section.home")))
             .child(settings_row(
                 IconType::Users01,

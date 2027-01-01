@@ -3,8 +3,8 @@ use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::gradient::{Colors, Gradient, Interpolation, shaders};
 use skia_safe::paint::{Cap, Join, Style};
 use skia_safe::{
-    AlphaType, Canvas, Color, Color4f, ColorType, Data, FilterMode, Image, ImageInfo, MipmapMode, Paint, Path, PathBuilder, Point,
-    Rect, SamplingOptions, Shader, TileMode, images,
+    AlphaType, Canvas, Color, Color4f, ColorType, Data, FilterMode, Image, ImageInfo, Matrix, MipmapMode, Paint, Path, PathBuilder, Point,
+    RRect, Rect, SamplingOptions, Shader, TileMode, images,
 };
 
 use brthrhd::figure::Picture;
@@ -121,6 +121,13 @@ pub fn radial(centre: (f32, f32), radius: f32, stops: &[(f32, Color)]) -> Fill {
     shaded(stops, |gradient| shaders::radial_gradient(circle, gradient, None))
 }
 
+/// Colours on the way round a point: from `start` degrees below the right on, against the clock
+pub fn round_about(centre: (f32, f32), start: f32, stops: &[(f32, Color)]) -> Fill {
+    let stops: Vec<(f32, Color)> = stops.iter().rev().map(|(at, color)| (1. - at, *color)).collect();
+    let turned = Matrix::rotate_deg_pivot(-start, centre);
+    shaded(&stops, |gradient| shaders::sweep_gradient(centre, (0., 360.), gradient, Some(&turned)))
+}
+
 #[derive(Clone, Copy)]
 pub struct Painter<'a> {
     pub canvas: &'a Canvas,
@@ -213,6 +220,25 @@ impl<'a> Painter<'a> {
 
     pub fn line(&self, from: (f32, f32), to: (f32, f32), width: f32, fill: impl Into<Fill>) {
         self.canvas.draw_line(from, to, &self.pen(fill, width));
+    }
+
+    /// A line with round ends
+    pub fn round_line(&self, from: (f32, f32), to: (f32, f32), width: f32, fill: impl Into<Fill>) {
+        let mut pen = self.pen(fill, width);
+        pen.set_stroke_cap(Cap::Round);
+        self.canvas.draw_line(from, to, &pen);
+    }
+
+    /// Part of a circle, from degrees (0 is right) on with the clock
+    pub fn arc(&self, centre: (f32, f32), radius: f32, from: f32, sweep: f32, width: f32, fill: impl Into<Fill>) {
+        let bounds = Rect::from_xywh(centre.0 - radius, centre.1 - radius, radius * 2., radius * 2.);
+        self.canvas.draw_arc(bounds, from, sweep, false, &self.pen(fill, width));
+    }
+
+    /// Between two circles
+    pub fn band(&self, centre: (f32, f32), outer: f32, inner: f32, fill: impl Into<Fill>) {
+        let circle = |r: f32| RRect::new_oval(Rect::from_xywh(centre.0 - r, centre.1 - r, r * 2., r * 2.));
+        self.canvas.draw_drrect(circle(outer), circle(inner), &self.paint(fill));
     }
 
     pub fn shape(&self, points: &[(f32, f32)], fill: impl Into<Fill>) {

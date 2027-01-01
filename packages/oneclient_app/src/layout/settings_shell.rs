@@ -109,6 +109,7 @@ pub enum SettingsTab {
     Lobby,
     Party,
     Game,
+    Extras,
     AlternateVersion,
     About,
 }
@@ -129,6 +130,7 @@ impl SettingsTab {
             Self::Lobby => t("brthrhd.settings.tab.lobby"),
             Self::Party => t("brthrhd.settings.tab.party"),
             Self::Game => t("brthrhd.settings.tab.game"),
+            Self::Extras => t("brthrhd.settings.tab.extras"),
             Self::AlternateVersion => t("brthrhd.settings.tab.alternate"),
             Self::About => t("brthrhd.settings.tab.about"),
         }
@@ -149,6 +151,7 @@ impl SettingsTab {
             Self::Lobby => IconType::Colors,
             Self::Party => IconType::MessageTextSquare01,
             Self::Game => IconType::Cube01,
+            Self::Extras => IconType::FaceSmile,
             Self::AlternateVersion => IconType::ClockRewind,
             Self::About => IconType::InfoCircle,
         }
@@ -169,6 +172,7 @@ impl SettingsTab {
             Self::Lobby => Route::SettingsLobby {},
             Self::Party => Route::SettingsParty {},
             Self::Game => Route::SettingsGame {},
+            Self::Extras => Route::SettingsExtras {},
             Self::AlternateVersion => Route::SettingsAlternateVersion {},
             Self::About => Route::SettingsAbout {},
         }
@@ -188,6 +192,7 @@ fn groups() -> [SettingsGroup; 4] {
                 SettingsTab::Lobby,
                 SettingsTab::Party,
                 SettingsTab::Game,
+                SettingsTab::Extras,
                 SettingsTab::AlternateVersion,
             ],
         },
@@ -240,6 +245,7 @@ pub(super) fn route_tab(route: &Route) -> Option<SettingsTab> {
         Route::SettingsLobby {} => SettingsTab::Lobby,
         Route::SettingsParty {} => SettingsTab::Party,
         Route::SettingsGame {} => SettingsTab::Game,
+        Route::SettingsExtras {} => SettingsTab::Extras,
         Route::SettingsAlternateVersion {} => SettingsTab::AlternateVersion,
         Route::SettingsAbout {} => SettingsTab::About,
         _ => return None,

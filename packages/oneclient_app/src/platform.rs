@@ -194,6 +194,8 @@ pub fn follow_game(
     match (behaviour, current.is_some()) {
         (LaunchBehaviour::HideWhilePlaying, true) => hide_window(),
         (LaunchBehaviour::HideWhilePlaying, false) => focus_window(),
+        // closing drops the player from their party and its chat, and friends from a shared world
+        (LaunchBehaviour::CloseLauncher, true) if crate::brthrhd::social::needs_launcher() => {}
         (LaunchBehaviour::CloseLauncher, true) => quit(),
         _ => {}
     }

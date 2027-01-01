@@ -99,6 +99,12 @@ pub fn client() -> Option<Client> {
     crate::launcher::state().ok().map(|state| state.additions.party.clone())
 }
 
+/// Whether others count on this launcher staying open
+#[must_use]
+pub fn needs_launcher() -> bool {
+    client().is_some_and(|client| client.read(|view| view.party.is_some() || view.hosting.is_some()))
+}
+
 impl Social {
     /// Follows what's going on
     #[must_use]

@@ -586,7 +586,7 @@ impl View {
 
     pub fn face(&self, units: f32, weight: i32, spacing: f32) -> Face {
         let u = self.geo.u;
-        Face { size: (units * u).round().max(9.), weight, spacing: spacing * u }
+        Face { hand: Hand::Tech, size: (units * u).round().max(9.), weight, spacing: spacing * u }
     }
 
     fn lay_out(&mut self) {
@@ -1340,16 +1340,16 @@ mod tests {
     #[test]
     fn trying_something_on_is_not_wearing_it() {
         let mut view = shown((1200., 720.), false);
-        view.open_place(Place::Head);
-        let cell = view.cell(1).middle();
+        view.open_place(Place::Head); // where the worn one, item_9, can be seen
+        let cell = view.cell(9).middle();
         view.pointer_moved(cell);
-        assert_eq!((view.trying(), view.frame().outfit.head.as_str()), (Some("item_0"), "item_0"));
+        assert_eq!((view.trying(), view.frame().outfit.head.as_str()), (Some("item_8"), "item_8"));
         assert!(view.wishes.is_empty());
         view.pointer_pressed(cell, false);
         view.pointer_released();
-        assert!(view.wishes == [Wish::Wear(Slot::Head, "item_0".to_owned())]);
+        assert!(view.wishes == [Wish::Wear(Slot::Head, "item_8".to_owned())]);
         view.pointer_left();
-        assert_eq!(view.frame().outfit.head, "item_0");
+        assert_eq!(view.frame().outfit.head, "item_8");
         // released somewhere else it's no click
         view.pointer_pressed(cell, false);
         view.pointer_moved(view.geo.back.middle());

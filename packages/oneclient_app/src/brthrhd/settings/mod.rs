@@ -2,12 +2,15 @@
 
 mod about;
 mod alternate;
+mod extras;
 mod game;
 mod lobby;
 mod party;
+mod sequences;
 
 pub use about::SettingsAbout;
 pub use alternate::SettingsAlternateVersion;
+pub use extras::SettingsExtras;
 pub use game::SettingsGame;
 pub use lobby::SettingsLobby;
 pub use party::SettingsParty;

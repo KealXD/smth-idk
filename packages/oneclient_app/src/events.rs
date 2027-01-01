@@ -169,8 +169,11 @@ impl EventPump {
 
         let launcher = crate::launcher::state().ok();
         for event in batch {
-            if let (Event::Game(game), Some(launcher)) = (&event, &launcher) {
-                launcher.additions.game_event(game);
+            if let Event::Game(game) = &event {
+                crate::brthrhd::launch_show::heard(game);
+                if let Some(launcher) = &launcher {
+                    launcher.additions.game_event(game);
+                }
             }
             match event {
                 Event::Signal(Signal::SettingsChanged) => {
