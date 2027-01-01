@@ -257,7 +257,15 @@ fn header(view: &View) -> Rect {
                 .color(colors::fg_primary()),
         )
         .child(rect().width(Size::px(8.)).height(Size::px(8.)).corner_radius(4.).background(colour))
-        .child(label().text(status).width(Size::flex(1.)).font_size(text_size(12.)).color(colors::fg_secondary()))
+        .child(
+            label()
+                .text(status)
+                .max_lines(1)
+                .text_overflow(TextOverflow::Ellipsis)
+                .width(Size::flex(1.))
+                .font_size(text_size(12.))
+                .color(colors::fg_secondary()),
+        )
         .child(
             Button::new()
                 .ghost()

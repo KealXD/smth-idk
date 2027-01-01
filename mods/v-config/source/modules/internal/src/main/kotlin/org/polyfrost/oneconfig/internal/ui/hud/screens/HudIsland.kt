@@ -132,7 +132,8 @@ private val LAUNCHER_SHADOW = Color(0x2E000000)
 private val LAUNCHER_DIM = Color(0x1F000000)
 private const val DEFAULT_BRAND_ICON = "/assets/oneconfig/brand/oneconfig-icon.svg"
 
-internal fun brandIconPath(): String = PolyTheme.brandIconOverride ?: DEFAULT_BRAND_ICON
+// not PolyTheme.brandIconOverride, which other mods can put theirs in
+internal fun brandIconPath(): String = DEFAULT_BRAND_ICON
 
 internal enum class IslandPanel { None, Library, Search }
 
@@ -262,7 +263,7 @@ internal fun BrandMark(size: Dp, modifier: Modifier = Modifier) {
 
 @Composable
 private fun Wordmark(modifier: Modifier = Modifier) {
-    val painter = rememberSvgResourcePainter(LocalTheme.current.logoPath) ?: return
+    val painter = rememberSvgResourcePainter(LocalTheme.current.branding.logoPath) ?: return
     Image(painter, contentDescription = null, modifier = modifier.size(132.dp, 15.dp))
 }
 

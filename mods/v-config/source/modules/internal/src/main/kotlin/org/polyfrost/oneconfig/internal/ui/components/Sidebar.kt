@@ -202,7 +202,8 @@ private fun TrackOverflow(key: Any, enabled: Boolean = true, content: @Composabl
 
 @Composable
 private fun Branding() {
-    val logoPath = LocalTheme.current.logoPath
+    // not theme.logoPath, which other mods can put their own logo in (PolyTheme.overrideLogo)
+    val logoPath = LocalTheme.current.branding.logoPath
     val logo = rememberSvgResourcePainter(logoPath) ?: return
     Image(
         painter = logo,

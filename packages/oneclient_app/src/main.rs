@@ -5,7 +5,7 @@
 #![recursion_limit = "256"]
 
 use freya::prelude::*;
-use oneclient_app::state::{AppState, LauncherInit};
+use oneclient_app::state::{AppState, LauncherInit, SettingsState};
 use oneclient_app::{
     Actions, ConfirmLinkOverlay, DisableConfirmState, DisableDependentsOverlay,
     EssentialConfirmOverlay, EssentialGuardState, EventPump, StartMaximizedState, constants,
@@ -16,6 +16,7 @@ use oneclient_app::{
 };
 use oneclient_cli::Reply;
 use oneclient_cli::ipc::{self, Claim, Request};
+use oneclient_core::settings::LauncherSettings;
 use std::cell::Cell;
 use tokio::runtime::Builder;
 
@@ -23,6 +24,8 @@ struct OneClientApp {
     needs_location: bool,
     start_maximized: bool,
     /// Open the BRTHRHD Client instead, and where it is if the player told
+    /// What to draw with until the launcher is up, so that a light theme doesn't begin with a dark window
+    settings: Cell<LauncherSettings>,
     alternate: Cell<Option<Option<std::path::PathBuf>>>,
     boot_launch: Cell<Option<String>>,
     boot_share: Cell<Option<String>>,
@@ -33,10 +36,15 @@ impl App for OneClientApp {
         let needs_location = self.needs_location;
 
         // Radio state is `!Send` so every writer runs on the UI thread `spawn_in_window`
+        let settings = self.settings.take();
         let station = use_provide_station(move || AppState {
             launcher: LauncherInit {
                 needs_location,
                 ..LauncherInit::default()
+            },
+            settings: SettingsState {
+                settings,
+                ..SettingsState::default()
             },
             ..AppState::default()
         });
@@ -331,11 +339,13 @@ fn main() {
     let start_maximized = settings.start_maximized;
     let show_tray_icon = settings.show_tray_icon;
 
+    let first_settings = settings.clone();
     platform::set_main_window_config(move || {
         main_window_config(
             OneClientApp {
                 needs_location: false,
                 start_maximized,
+                settings: Cell::new(first_settings.clone()),
                 alternate: Cell::new(None),
                 boot_launch: Cell::new(None),
                 boot_share: Cell::new(None),
@@ -358,6 +368,7 @@ fn main() {
         OneClientApp {
             needs_location,
             start_maximized,
+            settings: Cell::new(settings.clone()),
             alternate: Cell::new(alternate),
             boot_launch: Cell::new(cli.launch_folder()),
             boot_share: Cell::new(cli.share_code()),

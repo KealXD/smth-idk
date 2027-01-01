@@ -24,6 +24,10 @@ const FULL_NAME: &[&str] = &[
 /// The texts come from OneClient, downloaded translations included, and call the launcher by that name
 fn branded(mut table: HashMap<String, String>) -> HashMap<String, String> {
     for (key, text) in &mut table {
+        // Polyfrost doesn't answer for this launcher
+        if text.contains("discord.gg/polyfrost") {
+            *text = text.replace("discord.gg/polyfrost", "github.com/KealXD/smth-idk/issues");
+        }
         if text.contains("OneClient") && !key.starts_with("brthrhd.") {
             let name = if FULL_NAME.contains(&key.as_str()) { WINDOW_TITLE } else { "Brthrhd" };
             *text = text.replace("OneClient", name);

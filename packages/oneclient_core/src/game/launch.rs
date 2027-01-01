@@ -684,6 +684,7 @@ async fn start(
         jvm_args.push(arg);
     }
 
+    jvm_args.push(brthrhd::polyplus::NOT_ONECLIENT.to_owned());
     jvm_args.push("-Doneclient.discordDetect=net.minecraft.client.main.Main".to_owned());
     jvm_args.push(format!(
         "-Doneclient.bundles={}",

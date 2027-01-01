@@ -105,6 +105,8 @@ impl Component for SettingsParty {
                 t("brthrhd.settings.party.share_server.description"),
                 edit.switch(party.share_server, |s, on| s.party.share_server = on),
             ))
+            .child(section_header(t("brthrhd.settings.party.section.oneclient")))
+            .child(note(t("brthrhd.settings.party.oneclient.body").to_owned(), colors::fg_secondary()))
             .child(section_header(t("brthrhd.settings.party.section.notices")))
             .child(settings_row(
                 IconType::Bell01,

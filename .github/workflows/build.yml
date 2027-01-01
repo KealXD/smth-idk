@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # with the fat LTO that Cargo.toml asks for, these take more than half an hour
+  CARGO_PROFILE_RELEASE_LTO: thin
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true

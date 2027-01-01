@@ -118,12 +118,29 @@ impl Component for ConfirmLinkOverlay {
     }
 }
 
+/// Our own pages on GitHub, which anyone can have some on
 fn is_first_party(url: &str) -> bool {
-    let host = url
-        .split_once("://")
-        .map_or(url, |(_, rest)| rest)
-        .split(['/', '?', '#', ':'])
-        .next()
-        .unwrap_or_default();
-    host == "polyfrost.org" || host.ends_with(".polyfrost.org")
+    url.strip_prefix("https://github.com/")
+        .and_then(|path| path.split(['/', '?', '#']).next())
+        .is_some_and(|owner| owner.eq_ignore_ascii_case("KealXD"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_first_party;
+
+    #[test]
+    fn only_our_own_pages_are_ours() {
+        assert!(is_first_party("https://github.com/KealXD/smth-idk/issues"));
+        for other in [
+            "https://github.com/KealXDs/smth-idk",
+            "https://github.com/someone/KealXD",
+            "https://github.com.example.org/KealXD/",
+            "https://github.com@example.org/KealXD/",
+            "http://github.com/KealXD/",
+            "https://polyfrost.org/",
+        ] {
+            assert!(!is_first_party(other), "{other}");
+        }
+    }
 }

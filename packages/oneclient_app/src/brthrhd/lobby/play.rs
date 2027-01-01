@@ -392,7 +392,9 @@ mod tests {
     #[test]
     fn play_stays_readable_on_every_theme() {
         for theme in crate::theme::themes() {
-            let (brand, ink) = (theme.colors.accent.0, theme.colors.on_accent.0);
+            let (brand, Some(ink)) = (theme.colors.accent.0, theme.colors.on_accent.as_ref().map(|hex| hex.0)) else {
+                continue;
+            };
             let end = towards(brand, ink);
             for t in [0., 0.5, 1.] {
                 let of = |c: Color| paint::rgb(c.r(), c.g(), c.b());

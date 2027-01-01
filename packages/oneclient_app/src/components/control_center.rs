@@ -119,6 +119,7 @@ impl Component for AccountHeader {
             (Some(account), false) if account.is_microsoft() => {
                 t("oneclient.components.control_center.microsoft_account")
             }
+            (Some(account), false) if account.is_elyby() => t("brthrhd.elyby.account"),
             (Some(_), false) => t("oneclient.components.control_center.offline_account"),
             (None, false) if loading => t("oneclient.components.control_center.checking_accounts"),
             (None, false) => t("oneclient.components.control_center.no_account"),

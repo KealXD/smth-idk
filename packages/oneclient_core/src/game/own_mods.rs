@@ -9,7 +9,7 @@ use std::path::Path;
 use brthrhd::cosmetics::{self, Wardrobe};
 use brthrhd::launch::{Cache, Game, Loader, Mod, Online, Outcome, Plan, Source};
 use brthrhd::settings::{OwnMod, Settings};
-use brthrhd::{emotes, vconfig};
+use brthrhd::{emotes, polyplus, vconfig};
 use oneclient_common::domain::{ContentType, GameLoader};
 use oneclient_common::paths;
 use oneclient_content::packages::store::manifest::{self, MaterializedManifest};
@@ -167,9 +167,11 @@ pub async fn add_to_launch(
     game_dir: &Path,
     mods_in_cluster: bool,
 ) -> LauncherResult<Option<(Loader, Outcome)>> {
-    let Some(game) = game_of(cluster, loader_version) else {
+    let game = game_of(cluster, loader_version);
+    // nothing of ours comes along to 1.8.9, but Poly+ is there
+    if game.is_none() && cluster.mc_loader != GameLoader::Ornithe {
         return Ok(None);
-    };
+    }
     let cluster_dir = cluster.dir()?;
     let folder = if mods_in_cluster {
         ModsFolder { root: &cluster_dir, manifest_name: manifest::MODS_MANIFEST_NAME, cluster_id: cluster.id }
@@ -178,6 +180,10 @@ pub async fn add_to_launch(
     };
     let cache = Cache::new(paths::caches_dir()?.join("brthrhd").join("mods"));
     let mods = folder.mods(&cache).await;
+    polyplus::prepare(&mods, game_dir);
+    let Some(game) = game else {
+        return Ok(None);
+    };
     let wardrobe = Wardrobe::open();
     let source = Online(&services.requester);
     let plan = plan(game, cluster.id, mods, settings, account, game_dir, &cache, wardrobe.as_ref(), &source).await;

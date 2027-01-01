@@ -665,7 +665,7 @@ mod tests {
         }
         assert_eq!(config["self"].as_object().unwrap().len(), Slot::ALL.len());
         assert_eq!(config["smear_style"], "classic");
-        assert_eq!(config["quickhack"], json!({"key": "key.keyboard.h", "seconds": 3, "allow": true, "readout": true, "sound": true}));
+        assert_eq!(config["quickhack"], json!({"key": "key.keyboard.j", "seconds": 3, "allow": true, "readout": true, "sound": true}));
         assert_eq!((&config["badge"], &config["nametag"]), (&json!("star"), &json!("ff8800")));
 
         let from_game = game_dir.join("config").join(FROM_GAME);

@@ -14,6 +14,7 @@ It was modified by the BRTHRHD Client project in December 2026. The changes:
   * the credits page says "based on OneConfig by Polyfrost"
   * a config can show a full screen wardrobe page instead of its options (WardrobePage in the config
     module, screens/wardrobe in the internal module), which BRTHRHD Cosmetics uses
+  * its menu and HUD editor keep the V Config logo when another mod sets its own there
 Mod ids, package names and the API are unchanged, so mods made for OneConfig keep working.
 
 V Config is conveyed under version 3 of the GNU General Public License, as
@@ -25,4 +26,4 @@ and the Additional Terms is in OneConfig-LICENSE.txt next to this file.
 "OneConfig" and "Polyfrost" are names of Polyfrost Inc. and are used here only
 to say where this software comes from. V Config is not made or endorsed by Polyfrost.
 
-Source code: https://github.com/KealXD/Fork-of-Freesm-onecleint-idk-what-i-did/tree/main/mods/v-config
+Source code: https://github.com/KealXD/smth-idk/tree/main/mods/v-config

@@ -45,16 +45,9 @@ impl Component for OnboardingLanguage {
             .width(Size::fill())
             .spacing(16.)
             .child(step_heading(
-                "Brthrhd",
-                t("oneclient.onboarding.welcome.subtitle"),
+                t("oneclient.onboarding.language.choose"),
+                t("brthrhd.onboarding.language.body"),
             ))
-            .child(
-                label()
-                    .text(t("oneclient.onboarding.language.choose"))
-                    .font_size(text_size(18.))
-                    .font_weight(FontWeight::MEDIUM)
-                    .color(colors::fg_primary()),
-            )
             .child(
                 ScrollArea::new()
                     .width(Size::fill())

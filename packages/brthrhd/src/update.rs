@@ -378,12 +378,14 @@ mod tests {
 
     #[test]
     fn only_a_marked_copy_keeps_its_data_with_it() {
-        let folder = tempfile::tempdir().unwrap();
-        assert_eq!(portable_in(folder.path()), None);
-        assert!(!folder.path().join("data").exists());
-        std::fs::write(folder.path().join(PORTABLE_MARK), "").unwrap();
-        assert_eq!(portable_in(folder.path()), Some(folder.path().join("data")));
-        assert!(folder.path().join("data").is_dir());
+        let folder = std::env::temp_dir().join(format!("brthrhd-portable-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&folder).unwrap();
+        assert_eq!(portable_in(&folder), None);
+        assert!(!folder.join("data").exists());
+        std::fs::write(folder.join(PORTABLE_MARK), "").unwrap();
+        assert_eq!(portable_in(&folder), Some(folder.join("data")));
+        assert!(folder.join("data").is_dir());
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

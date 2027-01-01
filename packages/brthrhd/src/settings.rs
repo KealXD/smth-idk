@@ -238,7 +238,7 @@ impl Default for Cosmetics {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Quickhack {
-    /// By Minecraft's name for it
+    /// By Minecraft's name for it. H would open Hotwire, one of the mods in OneClient's bundles
     pub key: String,
     /// How long yours black out a screen
     pub seconds: u32,
@@ -257,7 +257,7 @@ impl Quickhack {
 
 impl Default for Quickhack {
     fn default() -> Self {
-        Self { key: "key.keyboard.h".into(), seconds: 3, allow: true, readout: true, sound: true }
+        Self { key: "key.keyboard.j".into(), seconds: 3, allow: true, readout: true, sound: true }
     }
 }
 
