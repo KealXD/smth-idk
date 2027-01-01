@@ -16,7 +16,7 @@ license = "GPL-3.0-only"
 readme = "README.md"
 repository = "https://github.com/KealXD/smth-idk"
 rust-version = "1.97"
-version = "1.0.1"
+version = "1.0.2"
 
 [workspace.dependencies]
 # core
@@ -94,6 +94,8 @@ reqwest = {version = "=0.13.5", default-features = false, features = [
   "system-proxy",
 ]}
 reqwest-websocket = {version = "=0.6.0"}
+# what rustls uses here already
+ring = {version = "=0.17.14"}
 rustls = {version = "=0.23.45", default-features = false, features = ["ring", "std", "tls12", "logging"]}
 tokio = {version = "=1.53.1", features = ["full"]}
 tokio-stream = {version = "=0.1.19", features = ["full"]}

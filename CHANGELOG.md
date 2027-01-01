@@ -3,8 +3,9 @@
 The launcher shows these notes when it offers a new version. Changes that came with OneClient are in
 [docs/ONECLIENT_CHANGELOG.md](docs/ONECLIENT_CHANGELOG.md).
 
-## Next
+## 1.0.2 (2027-01-01)
 
+- Microsoft accounts work with the party server: parties, friends, and the badge, name colours and cosmetics that others see. Mojang had been refusing the server's questions, so only Ely.by accounts got through.
 - An update of the portable copy leaves no old files behind.
 
 ## 1.0.1 (2027-01-01)

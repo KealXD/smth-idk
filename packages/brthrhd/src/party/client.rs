@@ -3,7 +3,7 @@
 use super::activity::{Games, Happened};
 use super::types::{Badge, Invite, Party, Person, Playing};
 use super::view::{Event, Leaving, Notice, Packet, Status, View};
-use super::{tunnel, upnp};
+use super::{mojang, tunnel, upnp};
 use crate::cosmetics::{Selection, Wardrobe, is_custom_cape};
 use crate::settings::{Settings, WorldAccess};
 use futures_util::{SinkExt, StreamExt};
@@ -59,6 +59,8 @@ struct Session {
 #[derive(Default)]
 struct Inner {
     settings: Settings,
+    /// The Microsoft account's, and whose it is
+    certificate: Option<(uuid::Uuid, mojang::Certificate)>,
     games: Games,
     /// The world that's open for others: its instance's name and port
     world: Option<(String, u16)>,
@@ -456,6 +458,8 @@ impl Client {
         #[derive(Deserialize)]
         struct Provider {
             id: String,
+            /// How it wants the account proved, if not by asking the account's own service
+            proof: Option<String>,
         }
         #[derive(Deserialize)]
         struct Info {
@@ -512,21 +516,27 @@ impl Client {
             ),
             AccountKind::Microsoft => ("msa", "Microsoft", &["https://sessionserver.mojang.com/session/minecraft/join"]),
         };
-        if !info.providers.iter().any(|p| p.id == provider) {
+        let Some(accepted) = info.providers.iter().find(|p| p.id == provider) else {
             return Err(End::for_good(format!("This party server doesn't accept {name} accounts.")));
-        }
+        };
+        let by_certificate = accepted.proof.as_deref() == Some(mojang::KIND);
 
         // The account proves itself the way it does to a Minecraft server: it tells its own service that it joins, and the
-        // party server asks there. The token stays here.
+        // party server asks there. Where the server can't ask Mojang, it gets what Mojang signed instead. The token stays here.
         let mut account = account.clone();
         let mut renewed = false;
-        let challenge = loop {
+        let (challenge, proof) = loop {
             let challenge: Challenge = self
                 .call(none, Method::POST, "/v1/auth/challenge", Some(json!({"provider": provider})))
                 .await
                 .map_err(|err| End::again(format!("Party server error: {err}")))?;
-            let status = match self.join(joins, &account, &challenge.server_id).await {
-                Ok(()) => break challenge,
+            let proved = if by_certificate {
+                self.prove(&account, base, &challenge.server_id).await.map(Some)
+            } else {
+                self.join(joins, &account, &challenge.server_id).await.map(|()| None)
+            };
+            let status = match proved {
+                Ok(proof) => break (challenge, proof),
                 Err(status) => status,
             };
             if renewed || !matches!(status, 401 | 403) {
@@ -542,12 +552,26 @@ impl Client {
                 .await
                 .map_err(|err| End::for_good(format!("Your account needs to be signed in again: {err}")))?;
         };
-        let body = json!({"challenge_id": challenge.challenge_id, "username": account.username});
+        let body = json!({"challenge_id": challenge.challenge_id, "username": account.username, "proof": proof});
         let signed_in: SignedIn = self
             .call(none, Method::POST, "/v1/auth/verify", Some(body))
             .await
             .map_err(|err| End::Failed { again: matches!(err.code.as_str(), "" | "internal"), why: err.message })?;
         Ok((signed_in.token, signed_in.player))
+    }
+
+    /// What shows the server whose Microsoft account this is; the HTTP status if Mojang wouldn't help
+    async fn prove(&self, account: &MinecraftAccount, base: &str, server_id: &str) -> Result<Value, u16> {
+        // it lasts two days, and Mojang doesn't like to be asked for it often
+        let kept = self.0.inner.lock().certificate.clone().filter(|(id, c)| *id == account.id && c.is_good());
+        let certificate = if let Some((_, certificate)) = kept {
+            certificate
+        } else {
+            let new = mojang::certificate(&self.0.http, &account.access_token).await?;
+            self.0.inner.lock().certificate = Some((account.id, new.clone()));
+            new
+        };
+        mojang::proof(&self.0.http, &certificate, account.id, base, server_id).await
     }
 
     /// The HTTP status that none of the addresses got past; 0 without an answer

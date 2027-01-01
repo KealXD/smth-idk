@@ -2,6 +2,7 @@
 
 pub mod activity;
 mod client;
+mod mojang;
 mod tunnel;
 mod types;
 mod upnp;
