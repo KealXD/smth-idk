@@ -4,7 +4,7 @@
 //! Where both sides can (`v=2`), a connection to the relay that drops is made anew, and what got lost is sent again: every
 //! message begins with its position in the stream, and the two sides tell each other how far they are.
 
-use bytes::{Bytes, BytesMut};
+use bytes::{Buf, Bytes, BytesMut};
 use futures_util::stream::{SplitSink, SplitStream};
 use futures_util::{SinkExt, StreamExt};
 use parking_lot::Mutex;
@@ -59,6 +59,8 @@ impl Stream {
         if position > self.base && position <= self.end() {
             let _ = self.kept.split_to((position - self.base) as usize);
             self.base = position;
+            // after resuming, something from before the drop can still arrive there: no need to send that again
+            self.sent = self.sent.max(position);
         }
     }
 }
@@ -249,27 +251,33 @@ async fn receive(pipe: &Pipe, mut socket: SplitStream<WebSocket>, game: &mut (im
                 }
             }
             Message::Binary(data) => {
-                let new = if pipe.resumable {
+                let mut new = if pipe.resumable {
                     let Some((position, rest)) = data.split_first_chunk() else {
                         continue;
                     };
                     let position = u64::from_be_bytes(*position);
-                    let mut stream = pipe.stream.lock();
+                    let received = pipe.stream.lock().received;
                     // after a gap, resuming brings it again; what came before is skipped
-                    if position > stream.received || position + rest.len() as u64 <= stream.received {
+                    if position > received || position + rest.len() as u64 <= received {
                         continue;
                     }
-                    let known = (stream.received - position) as usize;
-                    stream.received = position + rest.len() as u64;
-                    if stream.received - stream.confirmed >= CONFIRM_EVERY {
-                        pipe.work.notify_one();
-                    }
-                    data.slice(8 + known..)
+                    data.slice(8 + (received - position) as usize..)
                 } else {
                     data
                 };
-                if game.write_all(&new).await.is_err() {
-                    return End::Closed;
+                // The connection can drop while the game is still taking this in, which ends this function where it
+                // waits. So only what the game really took counts as received, and resuming brings the rest.
+                while !new.is_empty() {
+                    let Ok(taken @ 1..) = game.write(&new).await else {
+                        return End::Closed;
+                    };
+                    new.advance(taken);
+                    let mut stream = pipe.stream.lock();
+                    stream.received += taken as u64;
+                    if pipe.resumable && stream.received - stream.confirmed >= CONFIRM_EVERY {
+                        drop(stream);
+                        pipe.work.notify_one();
+                    }
                 }
             }
             Message::Close { code: CloseCode::Normal, .. } => return End::Closed,

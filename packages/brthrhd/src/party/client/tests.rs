@@ -227,3 +227,83 @@ async fn comes_and_goes() {
     assert_eq!(check_server(&http, &server).await.as_deref(), Ok("BRTHRHD Party"));
     assert!(check_server(&http, "http://127.0.0.1:9").await.is_err());
 }
+
+/// Stands between a player and the server. What it gives back cuts the connections to the relay.
+async fn bad_line(server: &str) -> (String, broadcast::Sender<()>) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let server = server.trim_start_matches("http://").to_owned();
+    let (cut, _) = broadcast::channel(4);
+    let cuts = cut.clone();
+    tokio::spawn(async move {
+        while let Ok((mut ours, _)) = listener.accept().await {
+            let (server, mut cut) = (server.clone(), cuts.subscribe());
+            tokio::spawn(async move {
+                let mut start = vec![0; 4096];
+                let read = ours.read(&mut start).await.unwrap_or(0);
+                let to_the_relay = String::from_utf8_lossy(&start[..read]).contains(" /v1/relay/");
+                let mut theirs = TcpStream::connect(server).await.unwrap();
+                theirs.write_all(&start[..read]).await.unwrap();
+                tokio::select! {
+                    _ = tokio::io::copy_bidirectional(&mut ours, &mut theirs) => {}
+                    _ = cut.recv(), if to_the_relay => {}
+                }
+            });
+        }
+    });
+    (url, cut)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a party server, see scripts/test-party.sh"]
+async fn a_world_outlives_a_bad_line() {
+    let server = std::env::var("PARTY_TEST_URL").expect("PARTY_TEST_URL");
+    let ((ann_line, ann_cut), (bob_line, bob_cut)) = (bad_line(&server).await, bad_line(&server).await);
+    let (ann, bob) = (Player::new(&ann_line, &unique("Ann")).await, Player::new(&bob_line, &unique("Bob")).await);
+    ann.client.add_friend(&bob.name).await.unwrap();
+    bob.until("is asked", |v| v.friends.incoming.len() == 1).await;
+    bob.client.accept_friend(&ann.id()).await.unwrap();
+
+    // it sends its world, and repeats what it hears
+    let data: Arc<Vec<u8>> = Arc::new((0..8_usize << 20).map(|i| (i * 31 + i / 7) as u8).collect());
+    let world = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = world.local_addr().unwrap().port();
+    let sent = Arc::clone(&data);
+    tokio::spawn(async move {
+        let (mut game, _) = world.accept().await.unwrap();
+        game.write_all(&sent).await.unwrap();
+        let (mut read, mut write) = game.split();
+        tokio::io::copy(&mut read, &mut write).await.unwrap();
+    });
+    ann.client.game_started(1, Playing { name: "Pack".into(), ..Playing::default() });
+    ann.client.game_said(1, "[12:00:01] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1");
+    ann.client.game_said(1, &format!("[12:00:01] [Render thread/INFO]: Started serving on {port}"));
+    let id = ann.id();
+    bob.until("sees the world", |v| v.person(&id).and_then(Person::world).is_some()).await;
+    let game = tokio::net::TcpSocket::new_v4().unwrap();
+    game.set_recv_buffer_size(16 * 1024).unwrap();
+    let mut game = game.connect(bob.client.door_to(&id).await.unwrap().parse().unwrap()).await.unwrap();
+
+    let cutting = tokio::spawn(async move {
+        for cut in [&bob_cut, &ann_cut, &bob_cut, &ann_cut, &bob_cut] {
+            sleep(Duration::from_millis(900)).await;
+            cut.send(()).unwrap();
+        }
+        // and both at once
+        ann_cut.send(()).unwrap();
+        bob_cut.send(()).unwrap();
+    });
+    let mut back = vec![0; 16 * 1024];
+    for (at, part) in data.chunks(back.len()).enumerate() {
+        timeout(Duration::from_secs(15), game.read_exact(&mut back)).await.unwrap_or_else(|_| panic!("stuck at part {at}")).unwrap();
+        assert!(back == part, "part {at} isn't what was sent");
+        sleep(Duration::from_millis(9)).await;
+    }
+    cutting.await.unwrap();
+    for _ in 0..3 {
+        game.write_all(b"still there?").await.unwrap();
+        let mut answer = [0; 12];
+        timeout(Duration::from_secs(15), game.read_exact(&mut answer)).await.unwrap().unwrap();
+        assert_eq!(&answer, b"still there?");
+    }
+}

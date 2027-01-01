@@ -126,9 +126,12 @@ impl Writing {
 /// How far down the shade under the menu reaches
 const MENU_SHADE: f32 = 94.;
 
-/// Where the lobby writes on the background: the greeting at the top and "Quick play" at the bottom. In parts of the
-/// window's height.
-const WRITTEN_ON: [(f32, f32); 2] = [(0.11, 0.21), (0.83, 0.9)];
+/// Where the lobby writes on the background: the greeting at the top and "Quick play" at the bottom, which are as far from
+/// the window's edges whatever its size. In parts of its height.
+fn written_on(height: f32) -> [(f32, f32); 2] {
+    let part = |y: f32| (y / height.max(1.)).clamp(0., 1.);
+    [(part(92.), part(160.)), (part(height - 130.), part(height - 85.))]
+}
 
 /// The theme's own colours wherever they can be read, or else light or dark ones: for the top and for the bottom
 pub fn use_writing() -> [Writing; 2] {
@@ -153,7 +156,7 @@ pub fn use_writing() -> [Writing; 2] {
             (picture_of(&mut kept.image, scene.image.as_ref()), scene.clone())
         };
         let small = draw(&scene_of_it, picture.as_ref(), pixels, 0.1);
-        let means = WRITTEN_ON.map(|band| {
+        let means = written_on(size.height).map(|band| {
             small.as_ref().and_then(|image| mean(image, band)).unwrap_or(if scene.dark { Ink::BLACK } else { Ink::WHITE })
         });
         kept.judged = Some((scene.clone(), pixels, which, means));
@@ -166,7 +169,8 @@ pub fn use_writing() -> [Writing; 2] {
 /// The average colour of a part of the image's height
 fn mean(image: &Image, band: (f32, f32)) -> Option<Ink> {
     let (w, h) = (image.width(), image.height());
-    let (from, to) = ((h as f32 * band.0) as i32, (h as f32 * band.1).ceil() as i32);
+    let from = ((h as f32 * band.0) as i32).clamp(0, (h - 1).max(0));
+    let to = ((h as f32 * band.1).ceil() as i32).min(h);
     let info = ImageInfo::new((w, (to - from).max(1)), ColorType::RGBA8888, AlphaType::Premul, None);
     let mut pixels = vec![0u8; info.compute_min_byte_size()];
     if !image.read_pixels(&info, &mut pixels, info.min_row_bytes(), (0, from), CachingHint::Disallow) {
@@ -650,7 +654,7 @@ mod tests {
             accent: rgb(124, 58, 237),
             dark,
         };
-        mean(&draw(&scene, None, (120, 80), 0.1).unwrap(), WRITTEN_ON[0]).unwrap()
+        mean(&draw(&scene, None, (120, 80), 0.1).unwrap(), written_on(800.)[0]).unwrap()
     }
 
     #[test]
@@ -682,6 +686,19 @@ mod tests {
         assert!(menu(&bright) < 70., "{}", menu(&bright));
         // the light themes have a bar of their own
         assert!(menu(&Scene { dark: false, ..bright }) > 200.);
+    }
+
+    #[test]
+    fn looks_where_it_writes_in_any_window() {
+        for height in [1.0_f32, 90., 200., 560., 800., 2160.] {
+            let image = draw(&Scene { backdrop: Backdrop::Night, look: Look::Standard, image: None, fit: ImageFit::Cover,
+                dim: 0, blur: 0, solid: Ink::BLACK, accent: Ink::BLACK, dark: true }, None, (60, (height / 10.).max(1.) as i32), 0.1);
+            for band in written_on(height) {
+                assert!(mean(image.as_ref().unwrap(), band).is_some(), "{height}");
+            }
+        }
+        let [(top, _), (bottom, _)] = written_on(2160.);
+        assert!(((top * 2160.).round(), (bottom * 2160.).round()) == (92., 2030.));
     }
 
     #[test]

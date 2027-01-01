@@ -2,7 +2,7 @@ use super::*;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use tokio::net::TcpListener;
+use tokio::net::{TcpListener, TcpSocket};
 use tokio::sync::broadcast;
 use async_tungstenite::tungstenite::{self, Message as Frame, http};
 
@@ -17,7 +17,10 @@ struct Relay {
 #[derive(Default)]
 struct Room {
     sides: HashMap<String, tokio::sync::mpsc::UnboundedSender<Frame>>,
-    early: Vec<Frame>,
+    /// Both have been here
+    paired: bool,
+    /// What a side sent before the other was there for the first time
+    early: Vec<(String, Frame)>,
 }
 
 impl Relay {
@@ -57,34 +60,47 @@ impl Relay {
                 for side in room.sides.values() {
                     let _ = side.send(Frame::text(if resumable { "paired v2" } else { "paired" }));
                 }
-                for early in std::mem::take(&mut room.early) {
-                    let _ = tx.send(early);
+                room.paired = true;
+                for (from, early) in std::mem::take(&mut room.early) {
+                    if from != role {
+                        let _ = tx.send(early);
+                    }
                 }
             }
         }
         let (mut sink, mut stream) = socket.split();
-        let normal = loop {
-            tokio::select! {
-                _ = cut.recv() => break false,
-                frame = out.recv() => match frame {
-                    Some(frame) => { let _ = sink.send(frame).await; }
-                    None => break true,
-                },
-                frame = stream.next() => {
-                    let Some(Ok(frame)) = frame else { break false };
-                    if frame.is_close() { break true }
-                    if frame.to_text().is_ok_and(|t| t == "ping") { continue }
-                    let mut room = room.lock();
-                    let other = room.sides.iter().find(|(r, _)| **r != role).map(|(_, tx)| tx.clone());
-                    match other {
-                        Some(other) => { let _ = other.send(frame); }
-                        None => room.early.push(frame),
-                    }
+        // Each way on its own, like the real one. In one loop a side that doesn't take anything in couldn't send either,
+        // and with both directions full everyone would wait for everyone.
+        let passes_on = async {
+            while let Some(frame) = out.recv().await {
+                let _ = sink.send(frame).await;
+            }
+        };
+        let takes_in = async {
+            loop {
+                let Some(Ok(frame)) = stream.next().await else { break false };
+                if frame.is_close() { break true }
+                if frame.is_text() && !frame.to_text().is_ok_and(|t| t.starts_with("ack ") || t.starts_with("resume ")) { continue }
+                let mut room = room.lock();
+                let other = room.sides.iter().find(|(r, _)| **r != role).map(|(_, tx)| tx.clone());
+                match other {
+                    Some(other) => { let _ = other.send(frame); }
+                    // who can resume sends it again once the other is back
+                    None if room.paired || frame.is_text() => {}
+                    None => room.early.push((role.clone(), frame)),
                 }
             }
         };
+        let normal = tokio::select! {
+            _ = cut.recv() => false,
+            () = passes_on => true,
+            normal = takes_in => normal,
+        };
         let mut room = room.lock();
-        room.sides.remove(&role);
+        // it may have come back already
+        if room.sides.get(&role).is_some_and(|side| side.same_channel(&tx)) {
+            room.sides.remove(&role);
+        }
         if normal {
             for other in room.sides.values() {
                 let _ = other.send(Frame::Close(Some(tungstenite::protocol::CloseFrame { code: 1000.into(), reason: "".into() })));
@@ -189,6 +205,66 @@ async fn nothing_is_lost_when_the_relay_drops() {
     cutting.await.unwrap();
     assert!(cuts.load(Ordering::Relaxed) >= 2);
     assert!(relay.asked.lock().len() > 4, "it connected anew");
+}
+
+/// A world that loads is more than a game takes at once, so there is always something half handed over when it drops.
+#[tokio::test(flavor = "multi_thread")]
+async fn nothing_is_lost_when_the_game_is_slow() {
+    let relay = Relay::new(true, false).await;
+    let data = Arc::new(traffic(6 << 20));
+    let world = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = world.local_addr().unwrap().port();
+    let sent = Arc::clone(&data);
+    tokio::spawn(async move {
+        let (mut socket, _) = world.accept().await.unwrap();
+        socket.write_all(&sent).await.unwrap();
+        sleep(Duration::from_secs(60)).await;
+    });
+    let listener = TcpSocket::new_v4().unwrap();
+    listener.set_send_buffer_size(8 * 1024).unwrap();
+    listener.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let listener = listener.listen(1).unwrap();
+    let game = TcpSocket::new_v4().unwrap();
+    game.set_recv_buffer_size(8 * 1024).unwrap();
+    let mut game = game.connect(listener.local_addr().unwrap()).await.unwrap();
+    let accepted = listener.accept().await.unwrap().0;
+    let (guest_side, host_side) = (relay.side("guest"), relay.side("host"));
+    tokio::spawn(async move { guest(&sockets(), &guest_side, &[], accepted).await });
+    tokio::spawn(async move { host(&sockets(), &host_side, port).await });
+    let cut = relay.cut.clone();
+    let cutting = tokio::spawn(async move {
+        for _ in 0..5 {
+            sleep(Duration::from_millis(600)).await;
+            let _ = cut.send(());
+        }
+    });
+    let mut back = vec![0; data.len()];
+    for (at, part) in back.chunks_mut(16 * 1024).enumerate() {
+        timeout(Duration::from_secs(15), game.read_exact(part)).await.unwrap_or_else(|_| panic!("stuck at part {at}")).unwrap();
+        assert!(*part == data[at * 16 * 1024..][..part.len()], "part {at} isn't what was sent");
+        sleep(Duration::from_millis(8)).await;
+    }
+    cutting.await.unwrap();
+    assert!(relay.asked.lock().len() > 4, "it connected anew");
+}
+
+/// After resuming, the other side can still get something from before the drop, and says so.
+#[test]
+fn what_arrived_late_is_not_sent_again() {
+    let mut stream = Stream { going: true, sent: 300, ..Stream::default() };
+    stream.kept.extend_from_slice(&traffic(300));
+    let pipe = Pipe { stream: Mutex::new(stream), resumable: true, work: Notify::new(), room: Notify::new() };
+    let is = |next: Option<Next>, from: u64, len: usize| matches!(next, Some(Next::Data(at, data)) if at == from && data == traffic(300)[from as usize..][..len]);
+    {
+        let mut stream = pipe.stream.lock();
+        stream.confirmed_up_to(100);
+        stream.sent = 100;
+        stream.confirmed_up_to(250);
+    }
+    assert!(is(next_to_send(&pipe), 250, 50));
+    assert!(next_to_send(&pipe).is_none());
+    pipe.stream.lock().sent = 260;
+    assert!(is(next_to_send(&pipe), 260, 40));
 }
 
 #[tokio::test]
