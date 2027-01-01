@@ -61,6 +61,48 @@ pub fn starter_config() -> Value {
     json!({ "config_version": 4, "fastmenu": { "0": page } })
 }
 
+/// The newest way to save the wheel that this Emotecraft can read: 4 has the emotes' ids, 5 the emotes themselves.
+/// Which one came first with 5 isn't known, so those in between are left alone.
+fn wheel_format(version: &str) -> Option<u64> {
+    if satisfies(version, &json!("<=3.2.0")) {
+        Some(4)
+    } else if satisfies(version, &json!(">=3.6.0-")) {
+        Some(5)
+    } else {
+        None
+    }
+}
+
+/// Games of several Minecraft versions share a folder, and an Emotecraft that finds a newer one's wheel there doesn't
+/// start. So there's a wheel for each way of saving it, and the one that's about to be read is put in place.
+fn put_wheel_in_place(config_dir: &Path, reads: Option<u64>) -> std::io::Result<()> {
+    let config = config_dir.join("emotecraft.json");
+    let kept = |format: u64| config_dir.join(format!("emotecraft.v{format}.json"));
+    let write_starter = || {
+        std::fs::create_dir_all(config_dir)?;
+        std::fs::write(&config, format!("{:#}\n", starter_config()))
+    };
+    if !config.exists() {
+        return write_starter();
+    }
+    let there = std::fs::read(&config)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .and_then(|wheel| wheel.get("config_version")?.as_u64());
+    match (there, reads) {
+        (Some(5..), Some(4)) => {
+            std::fs::rename(&config, kept(5))?;
+            if kept(4).exists() { std::fs::rename(kept(4), &config) } else { write_starter() }
+        }
+        (Some(..=4), Some(5)) => {
+            // without one of its own it takes over what's there, and saves it its own way
+            std::fs::copy(&config, kept(4))?;
+            if kept(5).exists() { std::fs::rename(kept(5), &config) } else { Ok(()) }
+        }
+        _ => Ok(()),
+    }
+}
+
 #[derive(Debug, Default)]
 struct Plan<'a> {
     /// The instance has its own Emotecraft
@@ -161,6 +203,17 @@ pub fn prepare(game: Game<'_>, mods: &[Mod], cache: &Cache, game_dir: &Path) -> 
     // the old launcher's copies, in an instance that was brought over: ours are newer or the same
     let (ours, mods): (Vec<&Mod>, Vec<&Mod>) = mods.iter().partition(|m| is_our_copy(&m.file_name));
     let todo = plan(entry, &mods, game.loader, game.loader_version);
+    let version = mods
+        .iter()
+        .find_map(|m| m.jar.own.get(EMOTECRAFT))
+        .or_else(|| entry.jars.first().map(|jar| &jar.version))
+        .map_or("", String::as_str);
+    let config_dir = game_dir.join("config");
+    // who has their own Emotecraft starts out with its empty wheel
+    let comes_to_read = if todo.own { config_dir.join("emotecraft.json").exists() } else { todo.left_out.is_none() };
+    if comes_to_read && let Err(err) = put_wheel_in_place(&config_dir, wheel_format(version)) {
+        tracing::warn!(error = %err, "couldn't put the emote wheel in place");
+    }
     if todo.own {
         return Outcome::only_say("Emotecraft: using the one that's in this instance.");
     }
@@ -186,15 +239,6 @@ pub fn prepare(game: Game<'_>, mods: &[Mod], cache: &Cache, game_dir: &Path) -> 
         ));
     }
 
-    let config = game_dir.join("config").join("emotecraft.json");
-    if !config.exists() {
-        let written = std::fs::create_dir_all(game_dir.join("config"))
-            .and_then(|()| std::fs::write(&config, format!("{:#}\n", starter_config())));
-        if let Err(err) = written {
-            tracing::warn!(error = %err, "couldn't write the first emote wheel");
-        }
-    }
-    let version = entry.jars.first().map_or("", |jar| &jar.version);
     out.log.push(format!("Emotecraft {version} comes along."));
     out
 }
@@ -343,5 +387,42 @@ mod tests {
         std::fs::write(&wheel, "mine").unwrap();
         prepare(game, &[api()], &cache, dir.path());
         assert_eq!(std::fs::read_to_string(&wheel).unwrap(), "mine");
+    }
+
+    /// 1.21.1's Emotecraft doesn't start with the wheel that 26.4's leaves in the folder they share
+    #[test]
+    fn a_wheel_for_each_way_of_saving_it() {
+        let bundled = |mc| wheel_format(&entry_for(mc).unwrap().jars[0].version);
+        assert_eq!([bundled("1.21.1"), bundled("1.21.11"), bundled("26.1"), bundled("26.4")], [4, 4, 5, 5].map(Some));
+        assert_eq!(wheel_format("3.4.0"), None);
+
+        let dir = polyio::testing::ScratchDir::new("brthrhd_wheels");
+        let wheel = dir.path().join("emotecraft.json");
+        let has = || std::fs::read_to_string(&wheel).unwrap();
+        let (ids, emotes) = (r#"{"config_version":4,"mine":1}"#, r#"{"config_version":5,"mine":2}"#);
+
+        put_wheel_in_place(dir.path(), Some(4)).unwrap();
+        assert!(has().contains("33b912f8-"));
+        std::fs::write(&wheel, ids).unwrap();
+        // the newer one makes its own from it
+        put_wheel_in_place(dir.path(), Some(5)).unwrap();
+        assert_eq!(has(), ids);
+        std::fs::write(&wheel, emotes).unwrap();
+        put_wheel_in_place(dir.path(), None).unwrap();
+        assert_eq!(has(), emotes);
+
+        for _ in 0..2 {
+            put_wheel_in_place(dir.path(), Some(4)).unwrap();
+            assert_eq!(has(), ids);
+            put_wheel_in_place(dir.path(), Some(4)).unwrap();
+            assert_eq!(has(), ids);
+            put_wheel_in_place(dir.path(), Some(5)).unwrap();
+            assert_eq!(has(), emotes);
+        }
+
+        // only ever played the newer versions
+        std::fs::remove_file(dir.path().join("emotecraft.v4.json")).unwrap();
+        put_wheel_in_place(dir.path(), Some(4)).unwrap();
+        assert!(has().contains("33b912f8-"));
     }
 }
