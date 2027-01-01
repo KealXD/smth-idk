@@ -5,7 +5,7 @@ use freya::text_edit::Clipboard;
 use oneclient_auth::{AuthError, DeviceCodeLogin};
 
 use crate::components::{Button, Icon, IconType, OverlayPopup, Spinner};
-use crate::hooks::{account_added, run_to_end};
+use crate::hooks::{account_added, run_to_end_for};
 use crate::i18n::t;
 use crate::platform;
 use crate::theme::{colors, rounded, text_size};
@@ -16,6 +16,8 @@ pub struct ElybyLogin {
     login: State<Option<DeviceCodeLogin>>,
     busy: State<bool>,
     error: State<Option<String>>,
+    /// What it's shown on, which can outlive the button that was pressed
+    owner: ScopeId,
 }
 
 impl ElybyLogin {
@@ -30,14 +32,14 @@ impl ElybyLogin {
     }
 
     pub fn start(&self) {
-        let Self { mut login, mut busy, mut error } = *self;
+        let Self { mut login, mut busy, mut error, owner } = *self;
         if *busy.peek() {
             return;
         }
         let Ok(state) = crate::launcher::state() else { return };
         busy.set(true);
         error.set(None);
-        spawn(async move {
+        let sign_in = async move {
             let started = match state.auth.begin_elyby_login().await {
                 Ok(started) => started,
                 Err(err) => {
@@ -56,7 +58,7 @@ impl ElybyLogin {
                 }
                 result
             };
-            run_to_end(work, move |result| {
+            run_to_end_for(owner, work, move |result| {
                 login.set(None);
                 busy.set(false);
                 error.set(match result {
@@ -64,7 +66,8 @@ impl ElybyLogin {
                     Err(err) => Some(err.to_string()),
                 });
             });
-        });
+        };
+        spawn_in_scope(sign_in, owner);
     }
 
     fn cancel(&self) {
@@ -83,7 +86,7 @@ impl ElybyLogin {
 }
 
 pub fn use_elyby_login() -> ElybyLogin {
-    ElybyLogin { login: use_state(|| None), busy: use_state(|| false), error: use_state(|| None) }
+    ElybyLogin { login: use_state(|| None), busy: use_state(|| false), error: use_state(|| None), owner: current_scope_id() }
 }
 
 /// Their page takes the code from the address, so there's nothing to type

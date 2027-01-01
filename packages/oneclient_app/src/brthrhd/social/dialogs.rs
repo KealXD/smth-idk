@@ -4,7 +4,7 @@ use oneclient_core::clusters::Cluster;
 use super::panel::{Inviting, inviting};
 use super::people::Face;
 use super::{Target, doing, use_social};
-use crate::brthrhd::dialog::dialog;
+use crate::brthrhd::dialog::{dialog, height_left};
 use crate::components::{
     Button, Dropdown, Icon, IconType, ScrollArea, TextInput, toggle,
 };
@@ -233,7 +233,7 @@ impl Component for InviteDialog {
             };
             super::panel::empty(t(title), t(body)).into_element()
         } else {
-            ScrollArea::new().width(Size::fill()).height(Size::px(320.)).spacing(6.).children(rows).into_element()
+            ScrollArea::new().width(Size::fill()).height(Size::px(height_left(320., 150.))).spacing(6.).children(rows).into_element()
         };
         dialog(
             420.,

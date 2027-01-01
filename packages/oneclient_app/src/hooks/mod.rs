@@ -369,13 +369,26 @@ pub(crate) fn run_to_end<T: 'static>(
     work: impl Future<Output = T> + 'static,
     done: impl FnOnce(T) + 'static,
 ) {
+    run_to_end_for(freya::prelude::current_scope_id(), work, done);
+}
+
+/// The same for what's started from a menu or a picker, which is gone as soon as something in it was pressed: `owner`
+/// is the component that `done` is for
+pub(crate) fn run_to_end_for<T: 'static>(
+    owner: freya::prelude::ScopeId,
+    work: impl Future<Output = T> + 'static,
+    done: impl FnOnce(T) + 'static,
+) {
     let (sender, result) = tokio::sync::oneshot::channel();
     freya::prelude::spawn_in_window(async move {
         let _ = sender.send(work.await);
     });
-    freya::prelude::spawn(async move {
-        if let Ok(result) = result.await {
-            done(result);
-        }
-    });
+    freya::prelude::spawn_in_scope(
+        async move {
+            if let Ok(result) = result.await {
+                done(result);
+            }
+        },
+        owner,
+    );
 }

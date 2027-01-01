@@ -4,6 +4,7 @@ use freya::prelude::*;
 use crate::hooks::{has_migration_data, use_migration, use_onboarding_selection};
 use crate::i18n::t;
 use crate::routes::Route;
+use crate::constants::WINDOW_TITLE;
 use crate::theme::{colors, text_size};
 use crate::view::onboarding::{after_location, onboarding_nav};
 
@@ -52,7 +53,9 @@ impl Component for OnboardingWelcome {
                     .spacing(16.)
                     .child(
                         label()
-                            .text(t("oneclient.onboarding.welcome.title"))
+                            .text(name_on_its_own_line(t("oneclient.onboarding.welcome.title")))
+                            .width(Size::fill())
+                            .text_align(TextAlign::Center)
                             .font_size(text_size(56.))
                             .font_weight(FontWeight::BOLD)
                             .color(write_on(colors::fg_primary(), written)),
@@ -72,6 +75,11 @@ impl Component for OnboardingWelcome {
                     .child(onboarding_nav(None, next, true)),
             )
     }
+}
+
+/// The name has places inside where a narrow window would break it
+fn name_on_its_own_line(title: &str) -> String {
+    title.replacen(&format!(" {WINDOW_TITLE}"), &format!("\n{WINDOW_TITLE}"), 1)
 }
 
 fn write_on(color: Color, written: f32) -> Fill {

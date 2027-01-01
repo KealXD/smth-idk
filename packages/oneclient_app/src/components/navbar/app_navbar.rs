@@ -615,7 +615,7 @@ struct NavLink {
     nav_label: &'static str,
     over_art: bool,
     compact: bool,
-    /// Share the row evenly and truncate, for windows too narrow for label-sized links
+    /// Share the row and truncate, for windows too narrow for label-sized links
     squeeze: bool,
     pill: Option<(theme::glass::PillTrack, usize)>,
 }
@@ -676,7 +676,8 @@ impl Component for NavLink {
             .cross_align(Alignment::Center)
             .height(Size::px(NAV_LINK_HEIGHT))
             .width(if self.squeeze {
-                Size::flex(1.)
+                // a longer word needs more of the row
+                Size::flex(2. + nav_label.chars().count() as f32)
             } else {
                 Size::auto()
             })

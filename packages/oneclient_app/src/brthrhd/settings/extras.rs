@@ -13,6 +13,7 @@ use crate::Route;
 use crate::brthrhd::paint::{Painter, linear, rgb, rgba};
 use crate::brthrhd::social::{client, use_social};
 use crate::components::{Button, ColorPicker, Dropdown, IconType, TextInput, toggle_controlled};
+use crate::hooks::run_to_end_for;
 use crate::i18n::{t, tf};
 use crate::layout::SearchItem;
 use crate::theme::{colors, rounded};
@@ -256,15 +257,18 @@ impl Component for SettingsExtras {
 
         let now = *picked.read();
         let server = badge.clone();
+        // the lists and pickers that save are closed by then
+        let here = current_scope_id();
         // what's picked, without holding on to it: `save` writes there
         let current = move || *picked.peek();
         let save = move |v: bool, stars: bool, now: Picked| {
             picked.set_if_modified(now);
             trouble.set_if_modified(None);
             let server = server.clone();
-            spawn(async move {
-                let Some(client) = client() else { return };
-                if let Err(why) = client.set_badge(v, stars, &now.look().to_string()).await {
+            let Some(client) = client() else { return };
+            let work = async move { client.set_badge(v, stars, &now.look().to_string()).await };
+            run_to_end_for(here, work, move |said| {
+                if let Err(why) = said {
                     trouble.set(Some(tf("brthrhd.extras.unsaved", &[&why.to_string()])));
                     // back to what the server has
                     let mut now = *picked.peek();
@@ -397,10 +401,13 @@ impl Component for SettingsExtras {
             checking.set(true);
             result.set(None);
             let mut code = code;
-            spawn(async move {
-                let Some(client) = client() else { return };
-                let said = client.activate_premium(&typed).await;
+            let work = async move {
+                let client = client()?;
+                Some(client.activate_premium(&typed).await)
+            };
+            run_to_end_for(here, work, move |said| {
                 checking.set(false);
+                let Some(said) = said else { return };
                 match said {
                     Ok(()) => code.set(String::new()),
                     Err(why) => result.set(Some((false, why.to_string()))),

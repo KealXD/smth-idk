@@ -11,7 +11,7 @@ use image::imageops::{self, FilterType};
 use image::{Rgba, RgbaImage};
 
 use super::ink::{Area, area};
-use crate::brthrhd::dialog::dialog;
+use crate::brthrhd::dialog::{height_left, working_dialog};
 use crate::brthrhd::paint::{Painter, image_of, rgba};
 use crate::components::{Button, ColorPicker, Dropdown, TooltipPlacement, checkbox_with, use_tooltip_anchor};
 use crate::i18n::{t, tf};
@@ -258,7 +258,7 @@ impl Component for Canvas {
             .height(Size::px(18.))
             .color(colors::fg_secondary())
             .child(name(t("brthrhd.cape.outside")))
-            .child(name(if follow { t("brthrhd.cape.inside_follows") } else { t("brthrhd.cape.inside") }));
+            .child(name(if follow && on.w > 120. { t("brthrhd.cape.inside_follows") } else { t("brthrhd.cape.inside") }));
         rect()
             .width(Size::fill())
             .height(Size::flex(1.))
@@ -446,6 +446,8 @@ impl Component for CapeEditor {
             version.set(next);
         };
 
+        // the list of qualities is closed by the time a task from there gets to run
+        let here = current_scope_id();
         // makes a cape of the picture that was brought in, at the quality picked
         let import = {
             let (cape, gone) = (cape.clone(), gone.clone());
@@ -458,7 +460,7 @@ impl Component for CapeEditor {
                     (source, cape.follow, cape.inside.clone())
                 };
                 busy.set(true);
-                spawn(async move {
+                let make = async move {
                     let work = {
                         let source = source.clone();
                         move || source.at(if picked > 0 { picked } else { source.best_width() }, follow, &inside)
@@ -476,7 +478,8 @@ impl Component for CapeEditor {
                         drop(cape);
                         changed();
                     }
-                });
+                };
+                spawn_in_scope(make, here);
             }
         };
 
@@ -711,7 +714,7 @@ impl Component for CapeEditor {
         let body = rect()
             .horizontal()
             .width(Size::fill())
-            .height(Size::px(430.))
+            .height(Size::px(height_left(430., 176.)))
             .content(Content::Flex)
             .spacing(16.)
             .on_global_key_down(move |e: Event<KeyboardEventData>| {
@@ -723,7 +726,7 @@ impl Component for CapeEditor {
             .child(left)
             .child(right);
         let title = if self.id.is_some() { t("brthrhd.cape.edit") } else { t("brthrhd.cape.draw") };
-        dialog(
+        working_dialog(
             820.,
             title,
             Some(t("brthrhd.cape.intro").to_owned()),

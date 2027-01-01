@@ -608,7 +608,7 @@ impl Screen<'_> {
             let p = &p.faded(1. - open);
             let title = upper(t("brthrhd.cosmetics.title"));
             write(p, area(margin, 14. * u, w * 0.5, 44. * u), Side::Left, &title, self.face(38., BOLD, 3.), RED);
-            let at = area(margin + u, 56. * u, w - 2. * margin - 160. * u, 22. * u);
+            let at = area(margin + u, 56. * u, w * 0.41 - margin, 22. * u); // as far as the figure
             write(p, at, Side::Left, t("brthrhd.cosmetics.caption"), self.face(17., SEMI, 0.2), MUTED);
         }
         if open > 0. {

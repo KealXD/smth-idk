@@ -8,7 +8,7 @@ use oneclient_common::domain::GameLoader;
 use oneclient_core::clusters::Cluster;
 use oneclient_core::optimise::{Choice, Progress, Report, Status, Survey, apply, survey};
 
-use super::dialog::dialog;
+use super::dialog::{dialog, height_left};
 use super::lobby::{card, heading};
 use crate::components::{Button, ScrollArea, checkbox_with};
 use crate::i18n::{t, tf};
@@ -261,7 +261,7 @@ impl Component for ModSetDialog {
                     "brthrhd.optimise.go"
                 }))
             });
-        let list = ScrollArea::new().width(Size::fill()).height(Size::px(430.)).child(
+        let list = ScrollArea::new().width(Size::fill()).height(Size::px(height_left(430., 216.))).child(
             rect()
                 .vertical()
                 .width(Size::fill())
