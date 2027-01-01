@@ -228,6 +228,9 @@ fn replace_file(target: &Path, content: &[u8]) -> std::io::Result<()> {
     if let Some(folder) = target.parent() {
         std::fs::create_dir_all(folder)?;
     }
+    if std::fs::read(target).is_ok_and(|there| there == content) {
+        return Ok(());
+    }
     let mut name = target.file_name().unwrap_or_default().to_os_string();
     name.push(".new");
     let new = target.with_file_name(&name);
@@ -286,11 +289,23 @@ fn unpack_over(package: &Path, folder: &Path) -> Result<(), UpdateError> {
     Ok(())
 }
 
-/// Removes what an earlier update had to leave behind because it was still running
+/// Removes what an earlier update had to leave behind because it was still in use
 pub fn clean_up() {
-    if let Ok(program) = std::env::current_exe() {
-        let old = old_name(&program);
-        if old.is_file() {
+    if let Ok(program) = std::env::current_exe()
+        && let Some(folder) = program.parent()
+    {
+        let _ = std::fs::remove_file(old_name(&program));
+        if portable_in(folder).is_some() {
+            clean_folder(folder);
+        }
+    }
+}
+
+/// Only the files that stand beside their own newer version
+fn clean_folder(folder: &Path) {
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let old = entry.path();
+        if old.is_file() && old.extension().is_some_and(|ext| ext == OLD) && old.with_extension("").is_file() {
             let _ = std::fs::remove_file(old);
         }
     }
@@ -425,6 +440,28 @@ mod tests {
         assert_eq!(read("licenses/one.txt"), "text");
         assert_eq!(read("data/settings.json"), "mine");
         assert!(!dir.join("app.exe.old").exists() && !dir.join("app.exe.new").exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn nothing_is_left_behind() {
+        let dir = std::env::temp_dir().join(format!("brthrhd-update-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(dir.join("data")).unwrap();
+        for file in ["runtime.dll", "runtime.dll.old", "mine.old", "data/world.old"] {
+            std::fs::write(dir.join(file), file).unwrap();
+        }
+        // the same file again: not touched, so there's nothing to put aside
+        let before = std::fs::metadata(dir.join("runtime.dll")).unwrap().modified().unwrap();
+        replace_file(&dir.join("runtime.dll"), b"runtime.dll").unwrap();
+        assert_eq!(std::fs::metadata(dir.join("runtime.dll")).unwrap().modified().unwrap(), before);
+        assert!(dir.join("runtime.dll.old").exists());
+
+        clean_folder(&dir);
+        let there: Vec<_> = ["runtime.dll", "runtime.dll.old", "mine.old", "data/world.old"]
+            .into_iter()
+            .filter(|file| dir.join(file).exists())
+            .collect();
+        assert_eq!(there, ["runtime.dll", "mine.old", "data/world.old"]);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

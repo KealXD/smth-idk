@@ -1,0 +1,30 @@
+# Lets a published version update itself to a newer one on a real Windows, by pressing the buttons a player would press.
+# Start it by hand after a release, or by pushing "try-update".
+name: try-update
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: version to start with
+        required: true
+  push:
+    branches: [try-update]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - shell: pwsh
+        env:
+          FROM: ${{ inputs.from || '1.0.0' }}
+        run: |
+          $newest = (Invoke-RestMethod https://github.com/KealXD/smth-idk/releases/latest/download/latest.json).version
+          ./packaging/windows/try_update.ps1 -From $env:FROM -To $newest
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: update-trial
+          path: trial

@@ -3,6 +3,10 @@
 The launcher shows these notes when it offers a new version. Changes that came with OneClient are in
 [docs/ONECLIENT_CHANGELOG.md](docs/ONECLIENT_CHANGELOG.md).
 
+## Next
+
+- An update of the portable copy leaves no old files behind.
+
 ## 1.0.1 (2027-01-01)
 
 - Old skins, half as high, look like they do in the game: with a face instead of a black box, and both arms and legs.
