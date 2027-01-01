@@ -1,98 +1,44 @@
-# Lobby & Party
-
-This fork replaces the launcher's start screen with a **lobby** that looks and feels like a modern
-in-game main menu — before the game is even running — and adds **parties, friends, "join friend" and
-world sharing** that work with Ely.by accounts.
-
-<div align="center">
-  <img src="assets/screenshots/lobby/lobby.webp" alt="The lobby" width="900" />
-</div>
+# What Brthrhd --Reincarnated-- adds to OneClient
 
 ## The lobby
 
-- **Your character in 3D**, rendered from your account's skin (drag to turn it). Ely.by skins are loaded
-  automatically; accounts without a skin get a default character in your accent colour.
-- **Play** opens an instance picker ("What do you want to play?") with search, groups and sorting.
-  You can also pick a server to join right away, and — if you lead a party — bring your party along.
-  Prefer the old behaviour? *Settings → Lobby & Party → Play button* → "Launch the selected instance right away".
-- **Selected instance** card with version, loader, last played and play time; *Change*, *Edit* and *Folder*.
-- **▾ next to Play**: launch offline / demo / with a profiler, kill a running instance, create an instance.
-- **Quick Play**: your favourite servers (★) and the servers you joined recently. Click to play, right-click
-  to add to favourites or forget.
-- **Account switcher** (top right), **news headline**, launcher settings and lobby customisation buttons.
-- **Browse** (top bar) searches Modrinth without leaving the lobby. *Modpacks* install as a new instance in
-  one click. *Mods*, *Resource packs* and *Shaders* only show what works with the selected instance (its
-  Minecraft version and loader) and *Add* puts them straight into it, together with any libraries a mod needs
-  (like Fabric API). Things the instance already has are recognised and not downloaded again.
-  *More sources…* opens the classic window with CurseForge, FTB, ATLauncher and Technic.
-- **Library** (top left) switches to the classic instance grid with every Prism tool; the **Lobby** button
-  in its toolbar (or <kbd>Ctrl</kbd>+<kbd>L</kbd>) brings you back.
+Home is a lobby, before the game is even running:
 
-<div align="center">
-  <img src="assets/screenshots/lobby/picker.webp" alt="Instance picker" width="440" />
-  <img src="assets/screenshots/lobby/partylaunch.webp" alt="A party member is asked to follow the leader" width="440" />
-</div>
+- **Your character in 3D**, in your account's skin and with your cosmetics on. Drag the empty stage to turn it.
+- **Play** asks what to play, with search, groups and your servers. You can pick a server to join right away, and, if you
+  lead a party, bring your party along. *Settings → Look & Lobby → Ask which instance to play* switches the question off.
+- **Quick Play**: your favourite servers and the ones you played on last, one click away.
+- **Selected instance** with version, loader and play time, and *Change*, *Edit*, *Folder* and *Optimise* beside it.
 
-### The side menu
+*Settings → Look & Lobby* changes what is shown and where, what the play button says, and what is behind it all: blocky hills
+in your accent colour, one of five painted scenes (sunset, night, cherry grove, Nether, the End), the instance's art, its latest
+screenshot, any picture, or one colour, each (except the art) with adjustable fading and blur. What's written on the background
+turns light or dark so that it can be read.
 
-Everything the launcher can do, without leaving the lobby:
+**Looks**: Standard, Tungsten and Platinum change the colours, the emblem, the name and the lobby. They are themes too, next to
+Midnight, Daylight, Ely, Nether, Ocean, Glass and Minimal under *Settings → Appearance*, where themes can be made, imported and
+exported.
 
-| Section | What's in it |
-| --- | --- |
-| Instance | Kill, Edit, Rename, Change icon, Change group, Folder, Export (zip / Modrinth / CurseForge), Copy, Create shortcut, Delete, Undo delete |
-| Content | Version & loaders, Mods, Resource packs, Shader packs, Data packs, Worlds, Servers, Screenshots, Notes, Game log, Instance settings |
-| Library | Add instance, Import instance, Browse modpacks, Library (classic view) |
-| Launcher | Settings, Accounts, Theme, Cat, Check for updates, Launcher log, Clear metadata cache, Customize lobby |
-| Folders | Launcher root, Instances, Central mods, Skins, Java, Icon themes, Widget themes, Cat packs, Icons, Logs |
-| Help & community | Wiki, Report a bug, Discord, Telegram, Reddit, News, About |
-
-Collapse it to icons with ☰, move it to the other side or hide sections in the settings.
-
-## Customising
-
-*Settings → Lobby & Party* (or the brush button in the lobby). Every change previews live; *Cancel* puts
-everything back.
-
-- **Theme presets**: Midnight, Ely green, Nether, Ocean, Glass, Daylight, Minimal — plus **Import / Export**
-  of your own theme as a small JSON file to share with friends.
-- **Colours**: any accent colour, dark or light scheme, gradient / filled / outline Play button.
-- **Background**: a blocky landscape tinted with your accent, one of the painted sceneries (Sunset hills, Starry night,
-  Cherry grove, Nether, The End), any image (fill, fit, stretch, tile, centre),
-  the latest screenshot of the selected instance, the current cat pack, or a solid colour — with adjustable
-  darkening and blur.
-- **Panels & text**: panel opacity (glass look), corner roundness, text size, font.
-- **Layout**: side menu left/right/compact/hidden and which sections it shows; party panel left/right/hidden;
-  show or hide the 3D model (and its idle animation), greeting, instance details, Quick Play, news.
-- **Play button**: your own text, and whether it asks which instance to launch.
-- **Advanced**: load your own Qt stylesheet on top (`#lobbyRoot`, `#lobbySidebar`, `#lobbyPartyPanel`,
-  `#lobbyLaunchButton`, cards have `lobbyCard="true"`).
-- Prefer the old start screen? Untick *Open the launcher in the lobby*.
-
-<div align="center">
-  <img src="assets/screenshots/lobby/light.webp" alt="Light scheme, menu on the right, party on the left" width="440" />
-  <img src="assets/screenshots/lobby/glass.webp" alt="Blurred wallpaper with glass panels" width="440" />
-  <img src="assets/screenshots/lobby/settings.webp" alt="Lobby settings" width="440" />
-</div>
+There are no loading screens: the launcher opens on the lobby, and a game starts without any show in front of it.
 
 ## Party & friends
 
 These features talk to a small **party server** — included in [`party-server/`](../party-server/README.md).
-Official BRTHRHD builds already point at the BRTHRHD party server, so there is nothing to set up. To use your own,
-deploy `party-server/` to Cloudflare Workers (the free plan is enough, see its README) and put the address into
-*Settings → Lobby & Party → Party & friends*. If you build the launcher yourself, `-DLauncher_PARTY_SERVER_URL=https://…`
-makes it the default.
+It is the same server the BRTHRHD Client uses, so there is nothing to set up and both versions meet there. To use your
+own, deploy `party-server/` to Cloudflare Workers (the free plan is enough, see its README) and put the address into
+*Settings → Party & Friends*.
 
 Your identity is checked with Ely.by or Microsoft itself (the same "join server" handshake the game uses), so the
 party server never sees your password or tokens, and nobody can pretend to be you.
 
-The party works like OneClient's:
+What you can do together:
 
 - **Your party on stage**: in the lobby you stand in front and everyone in your party stands around you, with
   name tags (the leader wears a crown). People who join walk in and wave; people who leave walk off. Heads follow
   your mouse. Click someone to make them hop and wave, right-click them to make them go limp and fall over (they
   get back up after a moment), or drag them to pick them up: they kick and swing, and when you let go (or throw
   them) they land and walk back to their spot. Drag the empty stage to turn the camera.
-  Turn it off with *Show my party standing next to me*.
+  Turn it off with *Settings → Look & Lobby → My party*.
 
 - **Friends**: add by username, accept requests (also right from the pop-up), see who's online and what
   they're doing (in the launcher, in the menus, singleplayer, on a server, hosting a world).
@@ -101,13 +47,21 @@ The party works like OneClient's:
   takes over. Everyone sees joins, leaves and status changes live, and there is a party chat.
 - **Launch together**: when the leader presses Play with *Bring my party along*, every member gets
   "Steve is launching *Pack (1.21.1 Fabric)* on *play.example.net*" and can join with their matching
-  instance in one click (or automatically — see *When my party leader starts a game*).
+  instance in one click (or automatically — see *When the party leader starts a game*).
 - **Join a friend**: friends who are on a server show a **Join** button that launches your matching
   instance straight into that server (they can hide their server from friends; party members always see it).
 - **Share your world without port forwarding**: use *Open to LAN* in game and party members (and, if you allow it,
   friends) see **Join world**. They connect directly when they can (same network, or UPnP) and through the party
   server's relay otherwise. Everyone needs the same Minecraft version/mods — and accounts from the same
   service (e.g. all Ely.by), because your game checks who joins.
+
+### People on other launchers
+
+- **BRTHRHD Client** (the old version): the same friends, parties, chats and worlds. Tried both ways, see
+  [PORT.md](PORT.md#between-versions).
+- **OneClient**: its friends and parties live on Polyfrost's own service, which other launchers may not use without
+  Polyfrost's permission, so they can't be in these parties. In game you do meet them: the Poly+ mod that comes with the
+  bundles has OneClient's own friends, chat, parties and world sharing (Shift+K, with a Microsoft account).
 
 ## Cosmetics & Extras
 
@@ -123,7 +77,7 @@ to its part of the body. Afterimages is only there while you wear the Sandevista
 tries it on, clicking it equips it. Drag the character to turn it, scroll over it to zoom, right-click or Escape
 goes back, and the arrow keys, Tab and Enter work too. Statuses (your sign-in, the selected instance, the last
 game) are the lights at the bottom right; point at one for the details. Everything on it is drawn by
-`launcher/ui/lobby/CyberwareView.cpp`, with the character from `FigureRenderer.cpp`.
+`packages/oneclient_app/src/brthrhd/cosmetics/`, with the character from `packages/brthrhd/src/figure/`.
 
 - When a **Fabric or Quilt instance on Minecraft 1.21.11 or 26.1–26.4** starts, the launcher puts the
   BRTHRHD Cosmetics mod (`brthrhd-cosmetics.jar`) in its mods folder and writes
@@ -142,15 +96,15 @@ game) are the lights at the bottom right; point at one for the details. Everythi
 - **Client badges**: players on the client have a small black and white badge in front of their name, over their head
   and in the player list: the star, or the V (with or without its ring of stars) for accounts with premium. *Settings →
   Extras* has the switch that shows or hides them, your own badge, and the field for the activation code. Premium names
-  can also have a colour, a gradient or the rainbow, still or moving (`NameColours` in the launcher and in the mod, which
+  can also have a colour, a gradient or the rainbow, still or moving (`name_colours.rs` in the launcher and `NameColours` in the mod, which
   come to the same colours letter by letter; `NameTags` puts them on). A name that the server gives a colour, as in team
   games, keeps that one. Your badge and colours are
   kept with your account on the party server (`/v1/badge`), which only gives it to others while you're in a game, with a
   verified sign-in. In game it is a letter of a font of the mod's own (`Badges`), so it behaves like the rest of the name:
   behind walls, sneaking, at any GUI scale. `badges.py` draws each size for itself. Turning off "Wear cosmetics in game"
   takes the mod, and so the badges, out too.
-- **Quickhacks**: the Netrunner Implant goes in the **Neural** place, which nobody sees on you. Its key (H unless you
-  change it) blacks out the screens of all players within 20 blocks in your world, for 1, 2, 3, 5, 8 or 10 seconds;
+- **Quickhacks**: the Netrunner Implant goes in the **Neural** place, which nobody sees on you. Its key (J unless you
+  change it; H in the old version) blacks out the screens of all players within 20 blocks in your world, for 1, 2, 3, 5, 8 or 10 seconds;
   the screen is just black for that time, with nothing on it, no fades and no sound. The implant then recharges for 15 seconds.
   "Others can quickhack you" is on until you turn it off, whether or not you wear the implant. The mod sends hacks
   through the party server (`/v1/game/ws`), signed in with a ticket the launcher keeps in `cosmetics/game-ticket`, so
@@ -218,14 +172,20 @@ Font License, `fonts/`).
 The mod's source is in `mods/brthrhd-cosmetics` (`build.sh` repaints the textures from
 `wearables.json`, builds both jars and copies them into `dist/`, which the launcher bundles).
 
+## Alternate Version
+
+*Settings → Alternate Version* starts the BRTHRHD Client instead, or gets it first if it isn't there, and can make it what opens
+from now on. Both keep their own instances and settings.
+
 ## For developers
 
 | Path | What |
 | --- | --- |
-| `launcher/ui/lobby/` | Lobby widget, side menu, 3D party stage and player model (software renderer), painted sceneries, instance picker, party panel, toasts, backgrounds, settings & presets |
-| `launcher/ui/pages/global/LobbyPage.*` | *Settings → Lobby & Party* |
-| `launcher/party/` | Party client (REST + WebSocket), world tunnels, game log watcher, skin cache |
-| `party-server/` | Party server for Cloudflare Workers (Durable Objects) with integration tests |
-| `tests/LobbyParty_test.cpp` | Log parsing across Minecraft versions, relay tunnel, JSON parsing, presets, blur |
+| `packages/brthrhd/` | Everything of ours that needs no window: party client and tunnels, cosmetics, V Config, emotes, Optimise and Extras, looks, updates, the drawn figures |
+| `packages/oneclient_app/src/brthrhd/` | Its pages and dialogs |
+| `packages/oneclient_core/src/game/own_mods.rs` | Puts our mods into a game when it starts |
+| `mods/` | The bundled mods with their sources |
+| `party-server/` | The party server for Cloudflare Workers, with its tests |
+| `packaging/` | Installer, portable zip, Flatpak, AppImage and the update feed |
 
-Run the tests with `ctest -R LobbyParty` and `cd party-server && npm test`.
+Run the tests with `cargo test -p brthrhd -p oneclient_core -p oneclient_app --lib` and `cd party-server && npm test`.

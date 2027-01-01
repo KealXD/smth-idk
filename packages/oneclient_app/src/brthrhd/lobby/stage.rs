@@ -1,5 +1,5 @@
 //! You and your party, standing in the lobby
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -22,7 +22,7 @@ use crate::theme::colors;
 const FRAME: Duration = Duration::from_millis(33);
 /// How often the others' clothes are looked at. The client itself asks about each of them once a minute at most.
 const LOOK: Duration = Duration::from_secs(10);
-/// Under every picture of the window that isn't a dialog
+/// Above everything else of the page, below the dialogs
 const LIFTED: Layer = Layer::Relative(20);
 
 type Skins = HashMap<String, (Arc<Picture>, bool)>;
@@ -92,12 +92,12 @@ fn members(view: &View, me: &Member, skins: &Skins, party: bool, others_dressed:
     others
 }
 
-/// Where the stage is in the window, and how large that is
+/// Where the stage is in the window, and how large it is
 #[derive(Clone, Copy, Default, PartialEq)]
 struct Spot {
     left: f32,
     top: f32,
-    window: (f32, f32),
+    size: (f32, f32),
 }
 
 #[derive(PartialEq, Clone, Copy)]
@@ -113,6 +113,8 @@ impl Component for StageView {
         let stage = use_hook(|| Rc::new(RefCell::new(Stage::default())));
         let mut frame = use_state(|| 0u32);
         let mut lifted = use_state(|| false);
+        // whether the last picture reached past the stage's edge
+        let reaches_out = use_hook(|| Rc::new(Cell::new(false)));
         let mut grabbing = use_state(|| None::<bool>);
         let mut tip = use_state(|| t("brthrhd.lobby.stage.turn").to_owned());
         let mut spot = use_state(Spot::default);
@@ -173,6 +175,7 @@ impl Component for StageView {
 
         // moves the characters, as long as there's anyone to see it
         let mover = stage.clone();
+        let reached = reaches_out.clone();
         use_hook(move || {
             spawn(async move {
                 let mut last = Instant::now();
@@ -187,6 +190,7 @@ impl Component for StageView {
                     }
                     stage.advance(passed, *focused.peek());
                     drop(stage);
+                    lifted.set_if_modified(reached.get());
                     let next = frame.peek().wrapping_add(1);
                     frame.set(next);
                 }
@@ -196,21 +200,33 @@ impl Component for StageView {
         let drawer = stage.clone();
         let place = *spot.read();
         let now = *frame.read();
+        let (out, all) = (*lifted.read(), *window_size.read());
         let render = RenderCallback::new(move |ctx: &mut FillRenderContext| {
             let RenderTarget::Background { canvas, font_collection } = &mut ctx.target else {
                 return;
             };
             let _ = now;
-            let (w, h) = (ctx.size.width, ctx.size.height);
+            let (w, h) = place.size;
             if w < 8. || h < 8. {
                 return;
             }
             let density = canvas.local_to_device_as_3x3().scale_x().max(0.5);
             let mut stage = drawer.borrow_mut();
             stage.resize(w, h);
-            let around = (-place.left, -place.top, place.window.0 - place.left, place.window.1 - place.top);
-            show(canvas, font_collection, &stage.draw(density, around));
+            let drawing = stage.draw(density, (-place.left, -place.top, all.width - place.left, all.height - place.top));
+            reaches_out.set(drawing.lifted);
+            if out {
+                canvas.translate((place.left, place.top));
+            }
+            show(canvas, font_collection, &drawing);
         });
+        // nothing is drawn past the edge of what it's drawn on, so whoever leaves the stage needs the whole window
+        let sheet = rect().background(render).interactive(false).layer(if out { LIFTED } else { Layer::Relative(0) });
+        let sheet = if out {
+            sheet.position(Position::new_global().left(0.).top(0.)).width(Size::px(all.width)).height(Size::px(all.height))
+        } else {
+            sheet.expanded()
+        };
 
         let at = move |e: &Event<PointerEventData>| {
             let (loc, spot) = (e.global_location(), *spot.peek());
@@ -226,7 +242,6 @@ impl Component for StageView {
                     format!("{what}\n{}", t("brthrhd.lobby.stage.play"))
                 });
                 grabbing.set_if_modified(stage.dragging().then_some(true).or(hovered.is_some().then_some(false)));
-                lifted.set_if_modified(stage.dragging());
                 tip.set_if_modified(hovered.unwrap_or_else(|| t("brthrhd.lobby.stage.turn").to_owned()));
             }
         };
@@ -237,17 +252,15 @@ impl Component for StageView {
         let hint = use_tooltip_anchor(Some(tip.read().as_str().into()), TooltipPlacement::Bottom);
         let area = rect()
             .expanded()
-            .background(render)
             .cursor(match *grabbing.read() {
                 Some(true) => CursorIcon::Grabbing,
                 _ => CursorIcon::Grab,
             })
             .on_sized(move |e: Event<SizedEventData>| {
-                let size = *window_size.peek();
                 spot.set_if_modified(Spot {
                     left: e.area.min_x(),
                     top: e.area.min_y(),
-                    window: (size.width, size.height),
+                    size: (e.area.width(), e.area.height()),
                 });
             })
             .on_pointer_enter(move |_| inside.set_if_modified(true))
@@ -283,8 +296,7 @@ impl Component for StageView {
         let others = group.into_iter().filter(|m| m.id != view.me.id);
         rect()
             .expanded()
-            .layer(if *lifted.read() { LIFTED } else { Layer::Relative(0) })
-            .child(hint.attach(rect()).expanded().child(area))
+            .child(hint.attach(rect()).expanded().child(area.child(sheet)))
             .child(SkinOf {
                 id: "me".to_owned(),
                 uuid: account.map(|a| a.id.to_string()).unwrap_or_default(),

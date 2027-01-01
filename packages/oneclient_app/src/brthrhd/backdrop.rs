@@ -5,7 +5,10 @@ use std::rc::Rc;
 
 use brthrhd::settings::{Backdrop, ImageFit, Look};
 use freya::prelude::{Bytes, *};
-use skia_safe::{Color as Ink, Data, Image, ImageInfo, Paint, SamplingOptions, TileMode, image_filters, surfaces};
+use skia_safe::image::CachingHint;
+use skia_safe::{
+    AlphaType, Color as Ink, ColorType, Data, Image, ImageInfo, Paint, SamplingOptions, TileMode, image_filters, surfaces,
+};
 
 use super::paint::{Dice, Painter, art, hsl, hue_of, linear, radial, rgb, rgba};
 use crate::theme::colors;
@@ -40,6 +43,7 @@ pub struct LobbyBackdrop {
 struct Kept {
     image: Option<(PathBuf, Option<Image>)>,
     drawn: Option<(Scene, (i32, i32), Image)>,
+    judged: Option<(Scene, (i32, i32), usize, [Ink; 2])>,
 }
 
 thread_local! {
@@ -49,27 +53,7 @@ thread_local! {
 
 impl Component for LobbyBackdrop {
     fn render(&self) -> impl IntoElement {
-        let snapshot = crate::use_settings_snapshot();
-        let ours = &snapshot.settings.brthrhd;
-        let home = &ours.home;
-        let screenshot = use_latest_screenshot(home.backdrop == Backdrop::Screenshot);
-        let brand = colors::brand();
-        let solid = brthrhd::name_colours::from_hex(home.solid.trim_start_matches('#')).unwrap_or([0x15, 0x13, 0x1d]);
-        let scene = Scene {
-            backdrop: home.backdrop,
-            look: super::look::active(),
-            image: match home.backdrop {
-                Backdrop::Image => home.image.clone(),
-                Backdrop::Screenshot => screenshot,
-                _ => None,
-            },
-            fit: home.image_fit,
-            dim: home.dim.min(100),
-            blur: home.blur.min(60),
-            solid: rgb(solid[0], solid[1], solid[2]),
-            accent: rgb(brand.r(), brand.g(), brand.b()),
-            dark: !colors::is_light(),
-        };
+        let scene = use_scene();
         let render = RenderCallback::new(move |ctx: &mut FillRenderContext| {
             let RenderTarget::Background { canvas, .. } = &ctx.target else {
                 return;
@@ -98,6 +82,113 @@ impl Component for LobbyBackdrop {
             .interactive(false)
             .background(colors::page())
             .maybe(!self.covered, |el| el.child(rect().expanded().background(render)))
+    }
+}
+
+fn use_scene() -> Scene {
+    let snapshot = crate::use_settings_snapshot();
+    let home = &snapshot.settings.brthrhd.home;
+    let screenshot = use_latest_screenshot(home.backdrop == Backdrop::Screenshot);
+    let brand = colors::brand();
+    let solid = brthrhd::name_colours::from_hex(home.solid.trim_start_matches('#')).unwrap_or([0x15, 0x13, 0x1d]);
+    Scene {
+        backdrop: home.backdrop,
+        look: super::look::active(),
+        image: match home.backdrop {
+            Backdrop::Image => home.image.clone(),
+            Backdrop::Screenshot => screenshot,
+            _ => None,
+        },
+        fit: home.image_fit,
+        dim: home.dim.min(100),
+        blur: home.blur.min(60),
+        solid: rgb(solid[0], solid[1], solid[2]),
+        accent: rgb(brand.r(), brand.g(), brand.b()),
+        dark: !colors::is_light(),
+    }
+}
+
+/// Colours for what's written on the background itself, without a card under it
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Writing {
+    pub main: Color,
+    pub soft: Color,
+    /// Behind the letters on a picture, where it can be light in one place and dark in the next
+    halo: Option<Color>,
+}
+
+impl Writing {
+    pub fn halo(&self) -> Option<TextShadow> {
+        self.halo.map(|color| TextShadow::new(color, (0., 0.), 3.))
+    }
+}
+
+/// How far down the shade under the menu reaches
+const MENU_SHADE: f32 = 94.;
+
+/// Where the lobby writes on the background: the greeting at the top and "Quick play" at the bottom. In parts of the
+/// window's height.
+const WRITTEN_ON: [(f32, f32); 2] = [(0.11, 0.21), (0.83, 0.9)];
+
+/// The theme's own colours wherever they can be read, or else light or dark ones: for the top and for the bottom
+pub fn use_writing() -> [Writing; 2] {
+    let scene = use_scene();
+    let art = crate::layout::use_home_art();
+    let size = *Platform::get().current_window().root_size.read();
+    // a tenth of the size will do, and it needn't be looked at again for every pixel a window grows
+    let pixels = ((size.width / 50.).round().max(1.) as i32 * 5, (size.height / 50.).round().max(1.) as i32 * 5);
+    let which = if scene.backdrop == Backdrop::Artwork { art.as_ptr() as usize } else { 0 };
+    let behind = KEPT.with(|kept| {
+        let mut kept = kept.borrow_mut();
+        if let Some((_, _, _, means)) =
+            kept.judged.as_ref().filter(|(was, size, of, _)| *was == scene && *size == pixels && *of == which)
+        {
+            return *means;
+        }
+        let (picture, scene_of_it) = if scene.backdrop == Backdrop::Artwork {
+            // it's shown as it is
+            let plain = Scene { backdrop: Backdrop::Image, fit: ImageFit::Cover, dim: 0, blur: 0, ..scene.clone() };
+            (Image::from_encoded(Data::new_copy(&art)), plain)
+        } else {
+            (picture_of(&mut kept.image, scene.image.as_ref()), scene.clone())
+        };
+        let small = draw(&scene_of_it, picture.as_ref(), pixels, 0.1);
+        let means = WRITTEN_ON.map(|band| {
+            small.as_ref().and_then(|image| mean(image, band)).unwrap_or(if scene.dark { Ink::BLACK } else { Ink::WHITE })
+        });
+        kept.judged = Some((scene.clone(), pixels, which, means));
+        means
+    });
+    let busy = matches!(scene.backdrop, Backdrop::Artwork | Backdrop::Image | Backdrop::Screenshot);
+    behind.map(|behind| writing_on(behind, busy))
+}
+
+/// The average colour of a part of the image's height
+fn mean(image: &Image, band: (f32, f32)) -> Option<Ink> {
+    let (w, h) = (image.width(), image.height());
+    let (from, to) = ((h as f32 * band.0) as i32, (h as f32 * band.1).ceil() as i32);
+    let info = ImageInfo::new((w, (to - from).max(1)), ColorType::RGBA8888, AlphaType::Premul, None);
+    let mut pixels = vec![0u8; info.compute_min_byte_size()];
+    if !image.read_pixels(&info, &mut pixels, info.min_row_bytes(), (0, from), CachingHint::Disallow) {
+        return None;
+    }
+    let count = (pixels.len() / 4).max(1) as u32;
+    let part = |at: usize| (pixels.iter().skip(at).step_by(4).map(|&v| u32::from(v)).sum::<u32>() / count) as u8;
+    Some(rgb(part(0), part(1), part(2)))
+}
+
+fn writing_on(behind: Ink, busy: bool) -> Writing {
+    let behind = Color::from_rgb(behind.r(), behind.g(), behind.b());
+    let reads = |ink: Color| colors::contrast_ratio(ink, behind);
+    let (own, dark) = (colors::fg_primary(), Color::from_rgb(22, 20, 30));
+    let other = if reads(Color::WHITE) > reads(dark) { Color::WHITE } else { dark };
+    let main = if reads(own) >= 4.5 || reads(own) >= reads(other) { own } else { other };
+    let soft = if main == own && reads(colors::fg_secondary()) >= 3.5 { colors::fg_secondary() } else { main.with_a(215) };
+    let light = reads(Color::WHITE) >= reads(dark);
+    Writing {
+        main,
+        soft,
+        halo: busy.then(|| if light { Color::from_argb(150, 0, 0, 0) } else { Color::from_argb(150, 255, 255, 255) }),
     }
 }
 
@@ -186,7 +277,22 @@ fn draw(scene: &Scene, picture: Option<&Image>, pixels: (i32, i32), scale: f32) 
     let edge = rgba(0, 0, 0, if scene.dark { 110 } else { 40 });
     let shade = radial((w / 2., h / 2.), w.max(h) * 0.75, &[(0.55, Ink::TRANSPARENT), (1., edge)]);
     p.rect(0., 0., w, h, shade);
+    // the menu is light and see-through in the dark themes, so it needs something dark under it
+    if scene.dark {
+        let top = mean(&surface.image_snapshot(), (0., 0.11)).map_or(0., brightness);
+        let strength = ((top - 45.) / 110.).clamp(0., 1.);
+        if strength > 0. {
+            let at = |most: f32| rgba(9, 9, 15, (most * strength) as u8);
+            let shade = linear((0., 0.), (0., MENU_SHADE), &[(0., at(235.)), (0.72, at(205.)), (1., at(0.))]);
+            Painter::new(surface.canvas()).rect(0., 0., w, MENU_SHADE, shade);
+        }
+    }
     Some(surface.image_snapshot())
+}
+
+/// How bright a colour looks, up to 255
+fn brightness(ink: Ink) -> f32 {
+    f32::from(ink.r()) * 0.3 + f32::from(ink.g()) * 0.59 + f32::from(ink.b()) * 0.11
 }
 
 fn fitted(p: &Painter<'_>, image: &Image, w: f32, h: f32, fit: ImageFit) {
@@ -526,4 +632,65 @@ fn scenery(p: &Painter<'_>, w: f32, h: f32, which: Backdrop) {
     let deep = rgba(0, 0, 0, if which == Backdrop::Cherry { 70 } else { 120 });
     let shade = linear((0., h * 0.62), (0., h), &[(0., Ink::TRANSPARENT), (1., deep)]);
     p.rect(0., h * 0.62, w, h * 0.38, shade);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn greeting_on(backdrop: Backdrop, dark: bool, dim: u8) -> Ink {
+        let scene = Scene {
+            backdrop,
+            look: Look::Standard,
+            image: None,
+            fit: ImageFit::Cover,
+            dim,
+            blur: 0,
+            solid: rgb(29, 58, 47),
+            accent: rgb(124, 58, 237),
+            dark,
+        };
+        mean(&draw(&scene, None, (120, 80), 0.1).unwrap(), WRITTEN_ON[0]).unwrap()
+    }
+
+    #[test]
+    fn sees_what_is_behind_the_writing() {
+        for dark in [true, false] {
+            assert!(brightness(greeting_on(Backdrop::Night, dark, 0)) < 40.);
+            assert!(brightness(greeting_on(Backdrop::Nether, dark, 0)) < 60.);
+            assert!(brightness(greeting_on(Backdrop::Solid, dark, 0)) < 60.);
+            assert!(brightness(greeting_on(Backdrop::Cherry, dark, 0)) > 110.);
+        }
+        assert!(brightness(greeting_on(Backdrop::Hills, false, 25)) > 190.);
+        assert!(brightness(greeting_on(Backdrop::Hills, true, 25)) < 60.);
+    }
+
+    #[test]
+    fn the_menu_can_be_read_on_a_bright_scene() {
+        let bright = Scene {
+            backdrop: Backdrop::Solid,
+            look: Look::Standard,
+            image: None,
+            fit: ImageFit::Cover,
+            dim: 0,
+            blur: 0,
+            solid: Ink::WHITE,
+            accent: rgb(124, 58, 237),
+            dark: true,
+        };
+        let menu = |scene: &Scene| brightness(mean(&draw(scene, None, (120, 80), 0.1).unwrap(), (0., 0.1)).unwrap());
+        assert!(menu(&bright) < 70., "{}", menu(&bright));
+        // the light themes have a bar of their own
+        assert!(menu(&Scene { dark: false, ..bright }) > 200.);
+    }
+
+    #[test]
+    fn writes_so_that_it_can_be_read() {
+        for step in 0..=15u8 {
+            let grey = step * 17;
+            let behind = Color::from_rgb(grey, grey, grey);
+            let on = writing_on(rgb(grey, grey, grey), false);
+            assert!(colors::contrast_ratio(on.main, behind) >= 4.4, "{grey}");
+        }
+    }
 }

@@ -333,6 +333,19 @@ fn home_art(cluster: Option<&Cluster>) -> DynamicArt {
         .preview_edge(ART_PREVIEW_EDGE)
 }
 
+/// The art of the picked instance, as it's shown behind Home
+pub(crate) fn use_home_art() -> Bytes {
+    let clusters = use_clusters();
+    let active = use_active_cluster_id();
+    let art = {
+        let reader = clusters.read();
+        let state = reader.state();
+        let clusters = state.ok().map_or(&[][..], Vec::as_slice);
+        home_art(home_cluster(clusters, *active.read()))
+    };
+    art.use_bytes().1
+}
+
 /// Warms the home art at the root so its three async hops overlap startup behind the
 /// splash left to Home the fallback lingers on screen after the curtain lifts
 #[derive(PartialEq, Clone, Copy)]

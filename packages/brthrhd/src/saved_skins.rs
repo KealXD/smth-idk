@@ -64,7 +64,7 @@ impl Shelf {
 
     /// The one in the launcher's data folder
     pub fn open(account: Uuid) -> Option<Self> {
-        oneclient_common::paths::data_dir().ok().map(|dir| Self::new(&dir, account))
+        oneclient_common::paths::data_dir().ok().map(|dir| Self::new(dir, account))
     }
 
     /// The newest first

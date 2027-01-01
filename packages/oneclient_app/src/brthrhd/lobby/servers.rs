@@ -21,6 +21,7 @@ impl Component for QuickPlay {
     fn render(&self) -> impl IntoElement {
         let home = use_settings_snapshot().settings.brthrhd.home;
         let mut adding = use_state(|| None::<String>);
+        let [_, on] = crate::brthrhd::backdrop::use_writing();
         let tiles: Vec<Element> = home
             .servers()
             .map(|(server, favourite)| Tile { server: server.clone(), favourite, adding }.into_element())
@@ -33,7 +34,8 @@ impl Component for QuickPlay {
                     label()
                         .text(t("brthrhd.lobby.servers.none"))
                         .font_size(text_size(12.5))
-                        .color(colors::fg_secondary()),
+                        .color(on.soft)
+                        .map(on.halo(), Label::text_shadow),
                 )
                 .into_element()
         } else {
@@ -57,11 +59,12 @@ impl Component for QuickPlay {
                     .width(Size::fill())
                     .main_align(Alignment::SpaceBetween)
                     .cross_align(Alignment::Center)
-                    .child(heading(t("brthrhd.lobby.quick_play")))
+                    .child(heading(t("brthrhd.lobby.quick_play")).color(on.soft).map(on.halo(), Label::text_shadow))
                     .child(
                         Button::new()
                             .ghost()
                             .small()
+                            .foreground(on.main)
                             .on_press(move |_| adding.set(Some(String::new())))
                             .child(Icon::new(IconType::Plus).size(13.))
                             .text(t("brthrhd.lobby.servers.add")),

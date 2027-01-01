@@ -11,6 +11,7 @@ mod settings_shell;
 
 pub use animated_outlet::AnimatedAppOutlet;
 pub(crate) use animated_outlet::{BackTrail, replace_route, use_provide_back_trail};
+pub(crate) use app_shell::use_home_art;
 pub use app_shell::{AppShell, HOME_BACKGROUND_ASSET, HomeArtPrefetch};
 pub use cluster_shell::{ClusterShell, cluster_content};
 pub use ipc_commands::{use_ipc_commands, window_router};

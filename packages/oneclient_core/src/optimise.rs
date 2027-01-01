@@ -30,6 +30,8 @@ const LOOKUPS_AT_ONCE: usize = 8;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Status {
     Installed,
+    /// The launcher puts it into the game by itself
+    Included,
     /// Another mod does the same
     NotNeeded(&'static str),
     /// Nothing for this Minecraft version and loader
@@ -279,11 +281,15 @@ pub async fn survey(state: &Arc<LauncherState>, cluster_id: i64, kind: Kind) -> 
     let mut rows = Vec::new();
     let mut asked = tokio::task::JoinSet::new();
     let places = Arc::new(tokio::sync::Semaphore::new(LOOKUPS_AT_ONCE));
+    let emotes_come_along = state.settings.read().brthrhd.mods.wanted(OwnMod::Emotes, cluster_id)
+        && brthrhd::emotes::entry_for(&cluster.mc_version).is_some();
     for (at, mod_) in optimise::candidates(kind, loaders).into_iter().enumerate() {
         let status = if mod_.is_among(&ids) {
             Status::Installed
         } else if let Some(other) = mod_.covered_by(&ids) {
             Status::NotNeeded(other)
+        } else if mod_.slug == "emotecraft" && emotes_come_along {
+            Status::Included
         } else {
             let (net, places, mc_version) = (net.clone(), places.clone(), cluster.mc_version.clone());
             asked.spawn(async move {

@@ -43,7 +43,9 @@ impl Component for SettingsLobby {
                 }
             },
         );
-        let of_image = matches!(home.backdrop, Backdrop::Image | Backdrop::Screenshot | Backdrop::Artwork);
+        let of_image = matches!(home.backdrop, Backdrop::Image | Backdrop::Screenshot);
+        // the launcher's art comes as OneClient shows it
+        let adjustable = home.backdrop != Backdrop::Artwork;
 
         settings_page()
             .child(first_section_header(t("brthrhd.settings.lobby.section.look")))
@@ -208,18 +210,28 @@ impl Component for SettingsLobby {
                     TextInput::new(solid).placeholder("#15131d").width(settings_control_width()),
                 )
             }))
-            .child(settings_row(
-                IconType::Moon01,
-                t("brthrhd.settings.lobby.dim.title"),
-                t("brthrhd.settings.lobby.dim.description"),
-                edit.step(home.dim.into(), DIM, "%", |s, v| s.home.dim = v as u8),
-            ))
-            .child(settings_row(
-                IconType::Eye,
-                t("brthrhd.settings.lobby.blur.title"),
-                t("brthrhd.settings.lobby.blur.description"),
-                edit.step(home.blur.into(), BLUR, " px", |s, v| s.home.blur = v as u8),
-            ))
+            .maybe_child(adjustable.then(|| {
+                // it fades towards the theme
+                let (title, description) = if crate::theme::colors::is_light() {
+                    (t("brthrhd.settings.lobby.dim.title_light"), t("brthrhd.settings.lobby.dim.description_light"))
+                } else {
+                    (t("brthrhd.settings.lobby.dim.title"), t("brthrhd.settings.lobby.dim.description"))
+                };
+                settings_row(
+                    IconType::Moon01,
+                    title,
+                    description,
+                    edit.step(home.dim.into(), DIM, "%", |s, v| s.home.dim = v as u8),
+                )
+            }))
+            .maybe_child(adjustable.then(|| {
+                settings_row(
+                    IconType::Eye,
+                    t("brthrhd.settings.lobby.blur.title"),
+                    t("brthrhd.settings.lobby.blur.description"),
+                    edit.step(home.blur.into(), BLUR, " px", |s, v| s.home.blur = v as u8),
+                )
+            }))
             .into_element()
     }
 }

@@ -87,7 +87,7 @@ struct Ticks {
 impl Ticks {
     fn first(found: &Survey) -> Self {
         let mods = found.rows.iter().filter(|row| match &row.status {
-            Status::Installed => true,
+            Status::Installed | Status::Included => true,
             // only an alpha build for this version: offered, but not ticked
             Status::Available(release) => row.mod_.on && release.version_type != "alpha",
             _ => false,
@@ -307,7 +307,7 @@ fn counts(found: &Survey) -> String {
         return t(if extras { "brthrhd.optimise.extras.offline" } else { "brthrhd.optimise.offline" }).to_owned();
     }
     let count = |of: fn(&Status) -> bool| found.rows.iter().filter(|row| of(&row.status)).count();
-    let installed = count(|s| *s == Status::Installed);
+    let installed = count(|s| matches!(s, Status::Installed | Status::Included));
     tf("brthrhd.optimise.counts", &[&installed, &count(|s| matches!(s, Status::Available(_)))])
 }
 
@@ -408,6 +408,7 @@ fn sections(found: &Rc<Survey>, now: &Phase, ticks: State<Ticks>) -> Vec<Element
         let installed = row.status == Status::Installed || done.contains(&mod_.slug);
         let status = match &row.status {
             _ if installed => (t("brthrhd.optimise.status.installed").to_owned(), colors::success()),
+            Status::Included => (t("brthrhd.optimise.status.included").to_owned(), colors::success()),
             Status::NotNeeded(other) => (tf("brthrhd.optimise.status.not_needed", &[other]), grey),
             Status::Unknown(_) => (t("brthrhd.optimise.status.unknown").to_owned(), colors::danger()),
             Status::Available(release) if release.version_type == "release" => {

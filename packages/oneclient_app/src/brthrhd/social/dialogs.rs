@@ -40,6 +40,7 @@ impl Component for PlayDialogBody {
         let home = use_settings_snapshot().settings.brthrhd.home;
         let offer = &self.offer;
         let mut picked = use_state(|| offer.selected);
+        let mut pressed = use_state(|| None::<i64>);
         let world = matches!(offer.target, Target::World { .. });
         let mut server = use_state(|| match &offer.target {
             Target::Server(address) => address.clone(),
@@ -139,11 +140,12 @@ impl Component for PlayDialogBody {
             selected: *picked.read(),
             only: None,
             on_pick: (move |cluster: Cluster| {
-                // a second click on the same one starts it
-                if *picked.peek() == Some(cluster.id) {
+                // a second click on the same one starts it, even if it was the one picked from the start
+                if *pressed.peek() == Some(cluster.id) {
                     let mut launch = launch.clone();
                     launch(cluster.id);
                 } else {
+                    pressed.set(Some(cluster.id));
                     picked.set(Some(cluster.id));
                 }
             })

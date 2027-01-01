@@ -9,6 +9,7 @@ The launcher shows these notes when it offers a new version. Changes that came w
 - Parties, friends, chat and shared worlds, together with everybody who still uses BRTHRHD Client.
 - Ely.by, Microsoft and offline accounts.
 - The lobby with your character, the cosmetics page with the cape editor, and the Tungsten and Platinum looks as themes.
+- The wardrobe keeps your saved skins on your computer and puts them on with one click (Microsoft accounts).
 - V Config, emotes, cosmetics, Optimise and the extra mod sets, kept apart from OneClient's own config mod.
-- No loading screens.
+- No loading screens: it opens right on the lobby.
 - Settings > Alternate Version starts the old BRTHRHD Client instead, if you like that one better.

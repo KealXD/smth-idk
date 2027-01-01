@@ -9,11 +9,19 @@ set up for you.
 
 </div>
 
-This is the BRTHRHD Client rebuilt on top of [OneClient](https://github.com/Polyfrost/OneLauncher). The features it adds are
-listed in [docs/PORT.md](docs/PORT.md).
+This is the BRTHRHD Client rebuilt on top of [OneClient](https://github.com/Polyfrost/OneLauncher). What it adds is described in
+[docs/FEATURES.md](docs/FEATURES.md).
 
-> **Still being put together.** There is no release yet. Until there is, use the
-> [BRTHRHD Client](https://github.com/KealXD/Fork-of-Freesm-onecleint-idk-what-i-did).
+## Download
+
+Get it from the [releases page](https://github.com/KealXD/smth-idk/releases/latest):
+
+| | |
+| --- | --- |
+| Windows | the installer (`…-Setup.exe`), or the portable zip, which keeps everything in its own folder |
+| Linux | the Flatpak, or the AppImage |
+
+The launcher offers new versions by itself.
 
 ## The old version
 

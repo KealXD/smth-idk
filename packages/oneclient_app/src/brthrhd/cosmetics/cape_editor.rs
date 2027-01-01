@@ -314,9 +314,12 @@ impl Component for Worn {
         let mut seconds = use_state(|| 0f32);
         let moving = crate::motion::use_animations_enabled();
         use_hook(move || {
+            if !moving {
+                return;
+            }
             spawn(async move {
                 let start = std::time::Instant::now();
-                while moving {
+                loop {
                     tokio::time::sleep(Duration::from_millis(33)).await;
                     seconds.set(start.elapsed().as_secs_f32());
                 }

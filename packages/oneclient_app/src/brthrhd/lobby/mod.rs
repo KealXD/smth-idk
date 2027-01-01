@@ -132,6 +132,7 @@ impl Component for Greeting {
     fn render(&self) -> impl IntoElement {
         let account = settled_or_loading(&use_current_account()).flatten();
         let view = use_social().view();
+        let [on, _] = crate::brthrhd::backdrop::use_writing();
         let hello = account.filter(|a| !a.username.is_empty()).map_or_else(
             || t("brthrhd.lobby.welcome").to_owned(),
             |a| tf("brthrhd.lobby.welcome_back", &[&a.username]),
@@ -159,8 +160,11 @@ impl Component for Greeting {
                     .text_overflow(TextOverflow::Ellipsis)
                     .font_size(text_size(30.))
                     .font_weight(FontWeight::BOLD)
-                    .color(colors::fg_primary()),
+                    .color(on.main)
+                    .map(on.halo(), Label::text_shadow),
             )
-            .child(label().text(news).font_size(text_size(14.)).color(colors::fg_secondary()))
+            .child(
+                label().text(news).font_size(text_size(14.)).color(on.soft).map(on.halo(), Label::text_shadow),
+            )
     }
 }
