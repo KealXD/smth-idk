@@ -1246,15 +1246,19 @@ impl View {
     pub fn step(&mut self, x: f32, y: f32) {
         self.keys = true;
         let start = self.hover.map_or((self.size.0 / 2., self.size.1 / 2.), |at| self.whole_area(at).middle());
-        let score = |at: usize| {
+        let score = |at: usize, spread: f32| {
             let to = self.whole_area(at).middle();
             let d = (to.0 - start.0, to.1 - start.1);
             let along = d.0 * x + d.1 * y;
             let across = (d.0 * y).abs() + (d.1 * x).abs();
-            (along >= 4. && across <= along * 4.).then_some(along + across * 2.2)
+            (along >= 4. && across <= along * spread).then_some(along + across * 2.2)
         };
-        let others = (0..self.hots.len()).filter(|at| Some(*at) != self.hover && self.hots[*at].enabled);
-        let best = others.filter_map(|at| Some((score(at)?, at))).min_by(|a, b| a.0.total_cmp(&b.0));
+        let best = |spread: f32| {
+            let others = (0..self.hots.len()).filter(|at| Some(*at) != self.hover && self.hots[*at].enabled);
+            others.filter_map(|at| Some((score(at, spread)?, at))).min_by(|a, b| a.0.total_cmp(&b.0))
+        };
+        // what's really in that direction, before what's only somewhat there
+        let best = best(1.2).or_else(|| best(4.));
         if let Some((_, best)) = best {
             self.set_hover(Some(best));
             self.bring_into_view();
