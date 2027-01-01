@@ -64,6 +64,8 @@ pub struct Social {
     pub open: State<bool>,
     /// Whether the page shows the panel itself
     pub docked: State<bool>,
+    /// How far from the right edge pop-ups stay, so they don't cover the lobby's panel
+    pub beside: State<f32>,
     pub tab: State<Tab>,
     /// The friend whose messages are shown
     pub talking: State<Option<String>>,
@@ -79,6 +81,7 @@ pub fn use_provide_social() {
         view: State::create(Rc::default()),
         open: State::create(false),
         docked: State::create(false),
+        beside: State::create(0.),
         tab: State::create(Tab::default()),
         talking: State::create(None),
         inviting: State::create(false),
@@ -223,6 +226,7 @@ impl Social {
     }
 
     pub fn join_world(self, person: &Person) {
+        self.drop_answered(&format!("world:{}", person.id), &[]);
         self.offer_to_follow(
             person.playing().clone(),
             tf("brthrhd.social.join.world_title", &[&person.name]),

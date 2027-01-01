@@ -5,7 +5,7 @@ mod stage;
 
 use std::rc::Rc;
 
-use brthrhd::settings::PanelSide;
+use brthrhd::settings::{Home, PanelSide};
 use freya::prelude::*;
 
 use super::social::{SocialPanel, use_social};
@@ -36,6 +36,28 @@ pub(crate) fn card() -> Rect {
     if glass { card } else { card.border(crate::ui::border_all_color(1., colors::component_border())) }
 }
 
+/// Where the lobby has the party's panel. A small window has no room for it.
+fn panel_side(home: &Home) -> PanelSide {
+    let width = Platform::get().current_window().root_size.read().width;
+    if width < PANEL_FROM { PanelSide::Hidden } else { home.panel }
+}
+
+/// Keeps track of whether the lobby shows the panel already; everywhere else the button at the top opens it
+pub fn use_docked_panel() {
+    let home = use_settings_snapshot().settings.brthrhd.home;
+    let social = use_social();
+    let on_versions = use_home_stack().is_some_and(|stack| *stack.on_versions.read());
+    let at_home = matches!(crate::layout::use_app_page(), crate::Route::Home {});
+    let side = panel_side(&home);
+    let docked = home.lobby && side != PanelSide::Hidden && at_home && !on_versions;
+    let beside = if docked && side == PanelSide::Right { PANEL_WIDTH + 40. } else { 0. };
+    use_side_effect_with_deps(&(docked, beside), move |(docked, beside)| {
+        let mut social = social;
+        social.docked.set_if_modified(*docked);
+        social.beside.set_if_modified(*beside);
+    });
+}
+
 #[derive(PartialEq, Clone, Copy)]
 pub struct Lobby;
 
@@ -51,7 +73,12 @@ impl Component for Lobby {
         // the button at the top opens the panel wherever the page doesn't show it already
         let docked = side != PanelSide::Hidden && at_home && !on_versions;
         use_side_effect_with_deps(&docked, move |docked| social.docked.set_if_modified(*docked));
-        use_drop(move || social.docked.set_if_modified(false));
+        let beside = if docked && side == PanelSide::Right { PANEL_WIDTH + 40. } else { 0. };
+        use_side_effect_with_deps(&beside, move |beside| social.beside.set_if_modified(*beside));
+        use_drop(move || {
+            social.docked.set_if_modified(false);
+            social.beside.set_if_modified(0.);
+        });
 
         let panel = || card().width(Size::px(PANEL_WIDTH)).height(Size::fill()).overflow(Overflow::Clip).child(SocialPanel);
         let group = {

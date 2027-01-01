@@ -1019,7 +1019,6 @@ impl Actions {
         if let Ok(state) = launcher::state() {
             state.games.set_join(cluster_id, server);
         }
-        crate::brthrhd::launch_show::begins(cluster_id);
 
         let claim = oneclient_core::busy::LaunchClaim::take(cluster_id);
         let station = self.station;

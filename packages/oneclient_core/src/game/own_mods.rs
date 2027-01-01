@@ -147,6 +147,16 @@ async fn plan(
     plan
 }
 
+/// What the player hasn't been told about this instance yet; the same again at every launch helps nobody
+fn news<'a>(cache: &Cache, cluster_id: i64, notices: &'a [String]) -> Vec<&'a String> {
+    let name = format!("told-{cluster_id}.json");
+    let told: Vec<String> = cache.recall(&name).unwrap_or_default();
+    if told != notices {
+        cache.remember(&name, &notices);
+    }
+    notices.iter().filter(|notice| !told.contains(notice)).collect()
+}
+
 /// Works out what comes along, clears the way for it and adds it to the JVM's arguments
 pub async fn add_to_launch(
     services: &LauncherServices,
@@ -177,8 +187,27 @@ pub async fn add_to_launch(
     for line in &outcome.log {
         tracing::info!(cluster_id = cluster.id, "{line}");
     }
-    for notice in &outcome.notices {
+    for notice in news(&cache, cluster.id, &outcome.notices) {
         services.events.notify("A mod was changed for this launch").body(notice.clone()).send();
     }
     Ok(Some((game.loader, outcome)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_swapped_mod_is_news_once() {
+        let dir = polyio::testing::ScratchDir::new("brthrhd_news");
+        let cache = Cache::new(dir.path().to_path_buf());
+        let swapped: Vec<String> = ["A 2 can't be used", "B 3 can't be used"].map(str::to_owned).to_vec();
+        assert_eq!(news(&cache, 1, &swapped[..1]), [&swapped[0]]);
+        assert!(news(&cache, 1, &swapped[..1]).is_empty());
+        assert_eq!(news(&cache, 1, &swapped), [&swapped[1]]);
+        assert_eq!(news(&cache, 2, &swapped).len(), 2);
+        // gone and back again
+        assert!(news(&cache, 1, &[]).is_empty());
+        assert_eq!(news(&cache, 1, &swapped).len(), 2);
+    }
 }

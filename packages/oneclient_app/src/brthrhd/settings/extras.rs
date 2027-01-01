@@ -256,6 +256,8 @@ impl Component for SettingsExtras {
 
         let now = *picked.read();
         let server = badge.clone();
+        // what's picked, without holding on to it: `save` writes there
+        let current = move || *picked.peek();
         let save = move |v: bool, stars: bool, now: Picked| {
             picked.set_if_modified(now);
             trouble.set_if_modified(None);
@@ -296,14 +298,14 @@ impl Component for SettingsExtras {
                 .on_select(move |at: usize| match (at == 1, ready) {
                     (_, false) => {}
                     (true, _) if !colourable => trouble.set(Some(t("brthrhd.extras.needs_premium").to_owned())),
-                    (v, _) => save(v, stars, *picked.peek()),
+                    (v, _) => save(v, stars, current()),
                 })
         };
         let stars_switch = {
             let mut save = save.clone();
             let toggle = move |()| {
                 if ready {
-                    save(true, !stars, *picked.peek());
+                    save(true, !stars, current());
                 }
             };
             toggle_controlled(stars, toggle.into())
@@ -316,7 +318,7 @@ impl Component for SettingsExtras {
                 .on_select(move |at: usize| {
                     let effect = Effect::ALL[at];
                     if colourable {
-                        save(is_v, stars, Picked { effect, ..*picked.peek() });
+                        save(is_v, stars, Picked { effect, ..current() });
                     } else if effect != Effect::White && ready {
                         trouble.set(Some(t("brthrhd.extras.needs_premium").to_owned()));
                     }
@@ -347,7 +349,7 @@ impl Component for SettingsExtras {
                 .enabled(colourable)
                 .tooltip(tip)
                 .alt(tip)
-                .on_press(move |_| save(is_v, stars, Picked { third: !now.third, ..*picked.peek() }))
+                .on_press(move |_| save(is_v, stars, Picked { third: !now.third, ..current() }))
                 .child(crate::components::Icon::new(sign).size(16.).color(colors::fg_primary()))
         });
         let colour_controls = rect()
@@ -360,7 +362,7 @@ impl Component for SettingsExtras {
             let mut save = save.clone();
             let toggle = move |()| {
                 if colourable {
-                    save(is_v, stars, Picked { moves: !now.moves, ..*picked.peek() });
+                    save(is_v, stars, Picked { moves: !now.moves, ..current() });
                 }
             };
             toggle_controlled(now.moves, toggle.into())

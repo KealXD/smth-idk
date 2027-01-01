@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use freya::animation::{AnimNum, Ease, Function, OnCreation, OnFinish, use_animation};
 use freya::{prelude::*, router::*};
 
@@ -11,6 +13,10 @@ use crate::hooks::{
 };
 use crate::i18n::{t, tf};
 use crate::theme::{colors, rounded, text_size};
+
+/// A start that takes longer than this (the first one downloads things) says what it's doing. A usual one is over
+/// by then and shows nothing.
+const QUIET: Duration = Duration::from_secs(4);
 
 /// Startup is a sequence of boolean gates, not measurable work, so the bar steps
 /// once per gate the launcher clears instead of tracking bytes
@@ -70,8 +76,15 @@ impl Component for Startup {
         let notifications = use_notifications_snapshot();
         let splash = use_splash();
 
-        let intro = use_animation(|conf| {
-            conf.on_creation(OnCreation::Run);
+        let mut slow = use_state(|| false);
+        use_hook(move || {
+            spawn(async move {
+                tokio::time::sleep(QUIET).await;
+                slow.set(true);
+            });
+        });
+
+        let mut intro = use_animation(|_| {
             AnimNum::new(0., 1.)
                 .time(620)
                 .ease(Ease::Out)
@@ -85,6 +98,13 @@ impl Component for Startup {
                 .time(1600)
                 .ease(Ease::InOut)
                 .function(Function::Sine)
+        });
+
+        let tells = launcher.error.is_some() || *slow.read();
+        use_side_effect_with_deps(&tells, move |tells| {
+            if *tells {
+                intro.start();
+            }
         });
 
         let logo = use_memo(|| AppAssets::get_bytes("logo.svg").unwrap_or_default());
@@ -237,7 +257,7 @@ impl Component for Startup {
             .height(Size::fill())
             .background(colors::page())
             .window_drag()
-            .child(content)
+            .maybe_child(tells.then_some(content))
             .into_element()
     }
 }

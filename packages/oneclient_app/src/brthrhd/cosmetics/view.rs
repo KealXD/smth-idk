@@ -586,7 +586,7 @@ impl View {
 
     pub fn face(&self, units: f32, weight: i32, spacing: f32) -> Face {
         let u = self.geo.u;
-        Face { hand: Hand::Tech, size: (units * u).round().max(9.), weight, spacing: spacing * u }
+        Face { size: (units * u).round().max(9.), weight, spacing: spacing * u }
     }
 
     fn lay_out(&mut self) {

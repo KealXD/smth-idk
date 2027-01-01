@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use brthrhd::settings::{Backdrop, ButtonStyle, ImageFit, LaunchStyle, Look, PanelSide};
+use brthrhd::settings::{Backdrop, ButtonStyle, ImageFit, Look, PanelSide};
 use freya::prelude::*;
 
 use super::{Edit, use_ours, use_text_setting};
@@ -62,19 +62,6 @@ impl Component for SettingsLobby {
                     |s, v| s.look = v,
                 ),
             ))
-            .child(settings_row(
-                IconType::Loading02,
-                t("brthrhd.settings.lobby.splash.title"),
-                t("brthrhd.settings.lobby.splash.description"),
-                edit.switch(ours.splash.enabled, |s, on| s.splash.enabled = on),
-            ))
-            .child(settings_row(
-                IconType::Rocket02,
-                t("brthrhd.settings.lobby.launch.title"),
-                t("brthrhd.settings.lobby.launch.description"),
-                edit.choice(ours.launch_style, LaunchStyle::ALL, launch_name, |s, v| s.launch_style = v),
-            ))
-            .child(super::sequences::Sequences)
             .child(section_header(t("brthrhd.settings.lobby.section.home")))
             .child(settings_row(
                 IconType::Users01,
@@ -242,17 +229,6 @@ impl Component for SettingsLobby {
     }
 }
 
-pub(crate) fn launch_name(style: LaunchStyle) -> &'static str {
-    match style {
-        LaunchStyle::Jet => t("brthrhd.launch.jet"),
-        LaunchStyle::Cannon => t("brthrhd.launch.cannon"),
-        LaunchStyle::Elevator => t("brthrhd.launch.elevator"),
-        LaunchStyle::Strike => t("brthrhd.launch.strike"),
-        LaunchStyle::Random => t("brthrhd.launch.random"),
-        LaunchStyle::Off => t("brthrhd.launch.off"),
-    }
-}
-
 fn backdrop_name(backdrop: Backdrop) -> &'static str {
     match backdrop {
         Backdrop::Hills => t("brthrhd.settings.lobby.backdrop.hills"),
@@ -296,17 +272,6 @@ inventory::submit! {
 
 inventory::submit! {
     SearchItem {
-        id: "brthrhd.lobby.launch",
-        icon: IconType::Rocket02,
-        title: "brthrhd.settings.lobby.launch.title",
-        description: "brthrhd.settings.lobby.launch.description",
-        keywords: &["launch", "sequence", "animation", "jet", "cannon", "elevator", "strike"],
-        route: Route::SettingsLobby {},
-    }
-}
-
-inventory::submit! {
-    SearchItem {
         id: "brthrhd.lobby.enabled",
         icon: IconType::Users01,
         title: "brthrhd.settings.lobby.enabled.title",
@@ -323,17 +288,6 @@ inventory::submit! {
         title: "brthrhd.settings.lobby.backdrop.title",
         description: "brthrhd.settings.lobby.backdrop.description",
         keywords: &["background", "wallpaper", "image", "scenery"],
-        route: Route::SettingsLobby {},
-    }
-}
-
-inventory::submit! {
-    SearchItem {
-        id: "brthrhd.lobby.splash",
-        icon: IconType::Loading02,
-        title: "brthrhd.settings.lobby.splash.title",
-        description: "brthrhd.settings.lobby.splash.description",
-        keywords: &["splash", "loading screen", "intro"],
         route: Route::SettingsLobby {},
     }
 }

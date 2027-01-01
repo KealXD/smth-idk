@@ -7,6 +7,7 @@ struct Rel {
     number: String,
     kind: &'static str,
     depends: Value,
+    breaks: Value,
     requires: Vec<&'static str>,
     /// When it isn't the number
     version: Option<&'static str>,
@@ -18,6 +19,7 @@ fn rel(number: &str, kind: &'static str) -> Rel {
         number: number.to_owned(),
         kind,
         depends: json!({}),
+        breaks: json!({}),
         requires: Vec::new(),
         version: None,
         nested: Vec::new(),
@@ -28,6 +30,10 @@ impl Rel {
     fn needs(mut self, depends: Value, requires: &[&'static str]) -> Self {
         self.depends = depends;
         self.requires = requires.to_vec();
+        self
+    }
+    fn not_with(mut self, breaks: Value) -> Self {
+        self.breaks = breaks;
         self
     }
     fn is(mut self, version: &'static str) -> Self {
@@ -46,6 +52,7 @@ impl Rel {
                 name: id.into(),
                 version: version.clone(),
                 depends: self.depends.as_object().unwrap().clone(),
+                breaks: self.breaks.as_object().unwrap().clone(),
             },
             own: [(id.to_owned(), version)].into(),
             nested: self.nested.iter().map(|(k, v)| ((*k).into(), (*v).into())).collect(),
@@ -151,6 +158,7 @@ fn v_config(depends: &Value) -> ModMeta {
         name: "V Config".into(),
         version: "1.12.1".into(),
         depends: depends.as_object().unwrap().clone(),
+        ..ModMeta::default()
     }
 }
 
@@ -262,6 +270,49 @@ fn left_out_when_nothing_fits() {
     assert_eq!(m.run(&mut plan), ["b 1", "other 5"]);
     assert_eq!(plan.left_out().len(), 1);
     assert!(plan.left_out()[0].contains("a 3 (it needs lib >=9"), "{:?}", plan.left_out());
+}
+
+/// As More Culling and the Cull Fewer Leaves of OneClient's performance mods: the game doesn't start with both
+#[test]
+fn mods_that_break_each_other() {
+    let fewer = rel("1.1.3", "release").not_with(json!({"culling": "*", "iris": "<1.7"}));
+    let run = |releases: &[Rel], there: &[Installed]| {
+        let mut m = Modrinth::new(&[("culling", releases), ("clumps", &[rel("1", "release")])]);
+        let mut plan = ModPlan::default();
+        plan.set_installed(there.to_vec());
+        m.want(&mut plan, "culling");
+        m.want(&mut plan, "clumps");
+        (m.run(&mut plan), plan.left_out(), plan.notes())
+    };
+
+    // what's there says so
+    let (picks, left_out, _) = run(&[rel("1.10", "release")], &[installed("fewer", &fewer, false)]);
+    assert_eq!(picks, ["clumps 1"]);
+    assert_eq!(left_out, ["culling 1.10 (it doesn't go with fewer)"]);
+
+    // what's to be added says so, about some versions, and there is an older one of it that doesn't mind
+    let sodium = installed("sodium", &rel("0.9.3", "release"), true);
+    let picky = rel("1.10", "release").not_with(json!({"sodium": ["<0.9", "<=0.9.3"]}));
+    let (picks, left_out, notes) = run(&[picky.clone(), rel("1.9", "release")], std::slice::from_ref(&sodium));
+    assert_eq!(picks, ["culling 1.9", "clumps 1"]);
+    assert!(left_out.is_empty());
+    assert_eq!(notes, ["culling 1.9 was used instead of 1.10 (it doesn't go with sodium)."]);
+
+    // and a version it doesn't mind
+    let newer = installed("sodium", &rel("0.9.4", "release"), true);
+    assert_eq!(run(&[picky], &[newer]).0, ["culling 1.10", "clumps 1"]);
+}
+
+#[test]
+fn of_two_picked_mods_that_break_each_other_the_first_stays() {
+    for (a, b) in [(json!({"b": "*"}), json!({})), (json!({}), json!({"a": "*"}))] {
+        let mut m = Modrinth::new(&[("a", &[rel("1", "release").not_with(a)]), ("b", &[rel("1", "release").not_with(b)])]);
+        let mut plan = ModPlan::default();
+        m.want(&mut plan, "a");
+        m.want(&mut plan, "b");
+        assert_eq!(m.run(&mut plan), ["a 1"]);
+        assert_eq!(plan.left_out(), ["b 1 (it doesn't go with a)"]);
+    }
 }
 
 /// Each is fine alone, so the first one keeps what it needs

@@ -17,6 +17,8 @@ pub struct ModMeta {
     pub version: String,
     /// Mod id -> range, or a list of ranges
     pub depends: Map<String, Value>,
+    /// The mods the game doesn't start with, in the same way
+    pub breaks: Map<String, Value>,
 }
 
 impl ModMeta {
@@ -29,6 +31,7 @@ impl ModMeta {
             name: if name.is_empty() { id.clone() } else { name },
             version: text("version"),
             depends: o["depends"].as_object().cloned().unwrap_or_default(),
+            breaks: o["breaks"].as_object().cloned().unwrap_or_default(),
             id,
         }
     }

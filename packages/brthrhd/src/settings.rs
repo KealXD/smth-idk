@@ -45,12 +45,6 @@ choices!(
     Look { #[default] Standard = "standard", Tungsten = "tungsten", Platinum = "platinum" }
 );
 choices!(
-    /// How the lobby sends your party into the game
-    LaunchStyle {
-        #[default] Jet = "jet", Cannon = "cannon", Elevator = "elevator", Strike = "strike", Random = "random", Off = "off",
-    }
-);
-choices!(
     /// The garbage collector the performance flags go for
     GcMode { #[default] Auto = "auto", Zgc = "zgc", G1 = "g1" }
 );
@@ -95,8 +89,6 @@ choices!(
 #[serde(default)]
 pub struct Settings {
     pub look: Look,
-    pub splash: Splash,
-    pub launch_style: LaunchStyle,
     pub performance: Performance,
     pub mods: Mods,
     pub cosmetics: Cosmetics,
@@ -106,18 +98,6 @@ pub struct Settings {
     pub updates: Updates,
     /// The player knows that the game draws on the CPU and doesn't want to hear about it
     pub ignore_software_gl: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Splash {
-    pub enabled: bool,
-}
-
-impl Default for Splash {
-    fn default() -> Self {
-        Self { enabled: true }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -520,8 +500,8 @@ mod tests {
 
     #[test]
     fn a_choice_from_a_newer_version_is_the_usual() {
-        let s: Settings = serde_json::from_str(r#"{"look":"copper","launch_style":"cannon"}"#).unwrap();
-        assert_eq!((s.look, s.launch_style), (Look::Standard, LaunchStyle::Cannon));
+        let s: Settings = serde_json::from_str(r#"{"look":"copper","home":{"backdrop":"night"}}"#).unwrap();
+        assert_eq!((s.look, s.home.backdrop), (Look::Standard, Backdrop::Night));
     }
 
     #[test]

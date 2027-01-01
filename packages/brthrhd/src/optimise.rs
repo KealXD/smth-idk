@@ -51,7 +51,8 @@ pub struct Candidate {
     pub group: Group,
     /// The ids it goes by in a game
     ids: &'static [&'static str],
-    /// Mods that do the same, so it's not needed next to one of them
+    /// Mods that do the same, so it's not needed next to one of them. Their names, which are their ids but for the
+    /// spelling.
     instead: &'static [&'static str],
     /// The loaders it's offered for, as Modrinth calls them
     loaders: &'static [&'static str],
@@ -100,20 +101,21 @@ impl Candidate {
 
 const OPTIMISE: &[Candidate] = &[
     it("sodium", "Sodium", Group::Rendering, &["sodium"], NO_FORGE)
-        .instead(&["embeddium", "rubidium", "optifine", "optifabric", "magnesium"]),
+        .instead(&["Embeddium", "Rubidium", "OptiFine", "OptiFabric", "Magnesium"]),
     it("embeddium", "Embeddium", Group::Rendering, &["embeddium"], &["forge"])
-        .instead(&["rubidium", "optifine", "sodium"]),
+        .instead(&["Rubidium", "OptiFine", "Sodium"]),
     it("entityculling", "Entity Culling", Group::Rendering, &["entityculling"], ALL),
-    it("moreculling", "More Culling", Group::Rendering, &["moreculling"], NO_FORGE),
+    it("moreculling", "More Culling", Group::Rendering, &["moreculling"], NO_FORGE)
+        .instead(&["Cull Fewer Leaves"]),
     it("immediatelyfast", "ImmediatelyFast", Group::Rendering, &["immediatelyfast"], ALL),
     it("asyncparticles", "Async Particles", Group::Rendering, &["asyncparticles"], NO_QUILT)
-        .instead(&["particle_core", "particlecore"]),
+        .instead(&["Particle Core"]),
     it("ebe", "Enhanced Block Entities", Group::Rendering, &["enhancedblockentities"], FABRIC),
     it("exordium", "Exordium", Group::Rendering, &["exordium"], NO_QUILT),
-    it("lithium", "Lithium", Group::GameLogic, &["lithium"], NO_FORGE).instead(&["canary", "radium", "roadrunner"]),
+    it("lithium", "Lithium", Group::GameLogic, &["lithium"], NO_FORGE).instead(&["Canary", "Radium", "Roadrunner"]),
     it("c2me-fabric", "C2ME", Group::GameLogic, &["c2me"], FABRIC),
     it("scalablelux", "ScalableLux", Group::GameLogic, &["scalablelux"], &["fabric", "neoforge"])
-        .instead(&["starlight", "moonrise", "phosphor"]),
+        .instead(&["Starlight", "Moonrise", "Phosphor"]),
     it("noisium", "Noisium", Group::GameLogic, &["noisium"], ALL),
     it("badoptimizations", "BadOptimizations", Group::GameLogic, &["badoptimizations"], ALL),
     it("clumps", "Clumps", Group::GameLogic, &["clumps"], NO_QUILT),
@@ -206,7 +208,7 @@ mod tests {
         let have: BTreeSet<String> = ["Dynamic-FPS", "particle_core"].map(plain_id).into();
         let of = |slug| *OPTIMISE.iter().find(|c| c.slug == slug).unwrap();
         assert!(of("dynamic-fps").is_among(&have));
-        assert_eq!(of("asyncparticles").covered_by(&have), Some("particle_core"));
+        assert_eq!(of("asyncparticles").covered_by(&have), Some("Particle Core"));
         assert_eq!(of("lithium").covered_by(&have), None);
     }
 

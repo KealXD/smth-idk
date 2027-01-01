@@ -8,7 +8,7 @@ use std::sync::Mutex;
 const GAME: Game<'static> = Game { mc_version: "26.2", loader: Loader::Fabric, loader_version: "0.20.1" };
 
 fn meta(id: &str, version: &str, depends: &Value) -> ModMeta {
-    ModMeta { id: id.into(), name: id.into(), version: version.into(), depends: depends.as_object().unwrap().clone() }
+    ModMeta { id: id.into(), name: id.into(), version: version.into(), depends: depends.as_object().unwrap().clone(), ..ModMeta::default() }
 }
 
 #[test]

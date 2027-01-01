@@ -738,7 +738,10 @@ impl Component for FriendsTab {
                             .on_submit(add)
                             .width(Size::flex(1.)),
                     )
-                    .child(small("brthrhd.social.add.button").on_press(move |_| add(name.peek().clone()))),
+                    .child(small("brthrhd.social.add.button").on_press(move |_| {
+                        let typed = name.peek().clone(); // on its own: `add` empties the field
+                        add(typed);
+                    })),
             )
             .child(rect().width(Size::fill()).height(Size::flex(1.)).child(list(rows)))
     }

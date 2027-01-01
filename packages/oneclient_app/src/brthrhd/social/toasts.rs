@@ -121,11 +121,12 @@ pub struct PartyToasts;
 impl Component for PartyToasts {
     fn render(&self) -> impl IntoElement {
         let social = use_social();
+        crate::brthrhd::lobby::use_docked_panel();
         let toasts = social.toasts.read().clone();
         if toasts.is_empty() {
             return rect().into_element();
         }
-        let right = if *social.open.read() { super::panel::WIDTH + 28. } else { 24. };
+        let right = if *social.open.read() { super::panel::WIDTH + 28. } else { 24_f32.max(*social.beside.read()) };
         rect()
             .vertical()
             .spacing(8.)

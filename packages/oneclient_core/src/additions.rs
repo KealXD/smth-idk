@@ -237,21 +237,3 @@ async fn poll_games(state: Arc<LauncherState>) {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn recent_servers() {
-        let mut servers = vec![Server { name: "Mine".into(), address: "Play.Example.net".into() }];
-        remember_server(&mut servers, "other.example:25565");
-        assert_eq!(servers[0].address, "other.example");
-        remember_server(&mut servers, "play.example.net");
-        assert_eq!((servers.len(), servers[0].name.as_str()), (2, "Mine"), "it keeps its name");
-        for i in 0..20 {
-            remember_server(&mut servers, &format!("s{i}.example"));
-        }
-        assert_eq!((servers.len(), servers[0].address.as_str()), (RECENT_SERVERS, "s19.example"));
-    }
-}

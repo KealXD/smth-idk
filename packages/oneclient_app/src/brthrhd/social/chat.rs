@@ -97,7 +97,8 @@ fn writer(draft: State<String>, most: usize, placeholder: &'static str, send: Ev
                 .alt(t("brthrhd.social.chat.send"))
                 .on_press(move |_| {
                     let mut submit = press.clone();
-                    submit(draft.peek().clone());
+                    let typed = draft.peek().clone(); // on its own: sending empties the field
+                    submit(typed);
                 })
                 .child(Icon::new(IconType::Send01).size(15.)),
         )

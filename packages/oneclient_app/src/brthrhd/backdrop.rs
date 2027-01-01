@@ -218,9 +218,9 @@ fn fitted(p: &Painter<'_>, image: &Image, w: f32, h: f32, fit: ImageFit) {
 fn field(p: &Painter<'_>, w: f32, h: f32, look: Look) {
     let platinum = look == Look::Platinum;
     let (ground, name, faint) = if platinum {
-        (rgb(4, 4, 5), "splash-platinum", 0.16)
+        (rgb(4, 4, 5), "backdrop-platinum", 0.16)
     } else {
-        (rgb(8, 16, 38), "splash-tungsten", 0.30)
+        (rgb(8, 16, 38), "backdrop-tungsten", 0.30)
     };
     p.rect(0., 0., w, h, ground);
     if let Some(art) = art(name) {

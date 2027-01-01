@@ -6,7 +6,6 @@ mod extras;
 mod game;
 mod lobby;
 mod party;
-mod sequences;
 
 pub use about::SettingsAbout;
 pub use alternate::SettingsAlternateVersion;

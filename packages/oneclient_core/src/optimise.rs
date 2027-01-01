@@ -415,6 +415,7 @@ async fn add_mods(
             name: "V Config".to_owned(),
             version: vconfig::bundled_version().to_owned(),
             depends: entry.depends.clone(),
+            ..brthrhd::jar::ModMeta::default()
         });
     }
     for (mod_, release) in &chosen {

@@ -431,6 +431,34 @@ impl ModPlan {
         })
     }
 
+    /// A mod that says the game doesn't start with both it and this one, or about which this one says so. Of two that
+    /// are to be installed it's the later one that gives way.
+    fn breaks_with(&self, at: usize, project: &str) -> Option<String> {
+        let jar = self.entry(project).jar()?;
+        let clash = |ours: &ModJar, theirs: &ModJar| {
+            let hits = |meta: &ModMeta, of: &ModJar| {
+                meta.breaks.iter().any(|(id, range)| {
+                    of.own.get(id).or_else(|| of.nested.get(id)).is_some_and(|version| satisfies(version, range))
+                })
+            };
+            (hits(&ours.meta, theirs) || hits(&theirs.meta, ours)).then(|| theirs.meta.name.clone())
+        };
+        let there = self.installed.iter().enumerate();
+        let there = there.filter(|(i, other)| {
+            !self.superseded(*i) && (other.project.is_empty() || other.project != project)
+        });
+        let there = there.map(|(_, other)| &other.jar);
+        let added = self.reached[..at].iter().filter_map(|other| self.entry(other).jar());
+        let fixed = self.fixed.iter().find_map(|mods| {
+            jar.meta
+                .breaks
+                .get(&mods.id)
+                .is_some_and(|range| satisfies(&mods.version, range))
+                .then(|| mods.name.clone())
+        });
+        fixed.or_else(|| there.chain(added).find_map(|other| clash(jar, other)))
+    }
+
     /// Finds one thing that doesn't fit and deals with it. `Some` when it did: with a step when that needs something
     /// first.
     fn settle(&mut self) -> Option<Option<Step>> {
@@ -440,6 +468,12 @@ impl ModPlan {
             let meta = meta_of(self, project);
             if let Some(why) = self.check.as_ref().and_then(|check| check(&meta)) {
                 self.reject(project, why);
+                return Some(None);
+            }
+        }
+        for (at, project) in reached.iter().enumerate() {
+            if let Some(other) = self.breaks_with(at, project) {
+                self.reject(project, format!("it doesn't go with {other}"));
                 return Some(None);
             }
         }

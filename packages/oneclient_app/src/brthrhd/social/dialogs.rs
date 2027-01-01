@@ -123,7 +123,8 @@ impl Component for PlayDialogBody {
                     .primary()
                     .disabled(picked.read().is_none())
                     .on_press(move |_| {
-                        if let Some(id) = *picked.peek() {
+                        let id = *picked.peek();
+                        if let Some(id) = id {
                             let mut start = start.clone();
                             start(id);
                         }

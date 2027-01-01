@@ -15,9 +15,33 @@ Source: `KealXD/fork-of-freesm-onecleint-idk-what-i-did` at `25b4a4413` (alpha1.
 - [ ] Launch together (`PartyLaunch`): ask / automatic / notify
 - [ ] Join a friend's server; share my server setting
 - [ ] Share a LAN world: relay, direct LAN, UPnP, who may join
-- [ ] Presence from the game log
+- [x] Presence from the game log
 - [ ] Own server address, test button, connect automatically
 - [ ] Launcher stays open while in a party
+
+### Between versions
+
+Checked on screen on 2027-01-01, Reincarnated on one side and BRTHRHD Client alpha1.12.6.0 on the other, against the
+party server's own code:
+
+| | old → new | new → old |
+|---|---|---|
+| Friend request and accepting it | | ✓ |
+| Party invite and joining | ✓ | ✓ |
+| Cosmetics in the lobby | ✓ | ✓ |
+| Party chat | ✓ | ✓ |
+| Private message | | ✓ |
+| Handing over the lead | ✓ | ✓ |
+| Kicking | ✓ | |
+| Leaving, disbanding | ✓ | ✓ (leaving) |
+| Starting a game together | ✓ | ✓ |
+| Joining a world through the relay (3 MB there and back, intact) | ✓ | ✓ |
+
+The old version up to alpha1.12.6.0 doesn't say that its player is in a game, so nobody can join them on a server;
+alpha1.12.6.1 does.
+
+People on the original OneClient can't be in these parties. OneClient's friends and parties live on Polyfrost's own
+service, which knows nothing of this server, and the other way round.
 
 ## Cosmetics
 - [ ] brthrhd-cosmetics mod put into Fabric instances at launch, with its config
@@ -44,9 +68,7 @@ Source: `KealXD/fork-of-freesm-onecleint-idk-what-i-did` at `25b4a4413` (alpha1.
 - [ ] Lobby options (what is shown, theme presets, import/export)
 
 ## Look and start-up
-- [ ] Client look: standard / Tungsten / Platinum (logo, splash, window icon)
-- [ ] Animated loading screen
-- [ ] Launch sequences: Jet, Cannon, Elevator, Strike, random, off, preview
+- [ ] Client look: standard / Tungsten / Platinum (logo, colours, window icon)
 
 ## Game performance
 - [ ] Tuned Java flags (auto / ZGC / G1), pre-touch, game priority, GameMode
