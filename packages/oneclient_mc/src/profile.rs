@@ -30,6 +30,15 @@ pub struct PlayerProfileView {
 }
 
 impl PlayerProfileView {
+    /// Whether both wear the same. Mojang gives the same texture with http or https.
+    #[must_use]
+    pub fn looks_like(&self, other: &Self) -> bool {
+        let texture = |url: &Option<String>| url.as_deref().map(|url| url.rsplit('/').next().unwrap_or(url).to_owned());
+        self.is_slim == other.is_slim
+            && texture(&self.skin_url) == texture(&other.skin_url)
+            && texture(&self.cape_url) == texture(&other.cape_url)
+    }
+
     pub fn placeholder() -> Self {
         Self {
             uuid: "00000000-0000-0000-0000-000000000000".into(),
@@ -508,6 +517,20 @@ pub async fn store_profile_view(uuid: &str, profile: MojangFullPlayerProfile) ->
     view
 }
 
+/// Keeps what Mojang says an account wears now, if that isn't what is kept. Whether it was something new.
+pub async fn refresh_profile_view(uuid: &str, profile: MojangFullPlayerProfile) -> bool {
+    let view = PlayerProfileView::from(profile);
+    let Some(kept) = read_cached_profile(uuid).await.map(|kept| kept.view) else {
+        // it's asked for when it is needed
+        return false;
+    };
+    if kept.looks_like(&view) {
+        return false;
+    }
+    write_cached_profile(uuid, &view).await;
+    true
+}
+
 fn profile_cache_path(uuid: &str) -> Option<std::path::PathBuf> {
     let key = polyio::sha1_bytes(normalize_uuid(uuid).as_bytes());
     Some(
@@ -586,6 +609,25 @@ mod tests {
             .expect("fresh cache entry should resolve offline");
 
         assert_eq!(resolved, view);
+    }
+
+    #[tokio::test]
+    async fn a_skin_changed_elsewhere_replaces_the_kept_one() {
+        temp_launcher_dir();
+        let uuid = uuid::Uuid::new_v4().to_string();
+        let worn = |texture: &str| {
+            let profile = serde_json::json!({"id": uuid, "name": "Kept", "capes": [], "skins": [
+                {"id": "1", "state": "ACTIVE", "variant": "SLIM", "url": format!("http://textures.minecraft.net/texture/{texture}")},
+            ]});
+            serde_json::from_value::<MojangFullPlayerProfile>(profile).unwrap()
+        };
+        assert!(!refresh_profile_view(&uuid, worn("abc")).await, "nobody asked for it yet");
+        write_cached_profile(&uuid, &sample_view("Kept")).await;
+        assert!(!refresh_profile_view(&uuid, worn("abc")).await);
+        assert!(refresh_profile_view(&uuid, worn("def")).await);
+        let kept = read_cached_profile(&uuid).await.unwrap().view;
+        assert!(kept.skin_url.unwrap().ends_with("/def"));
+        assert!(!refresh_profile_view(&uuid, worn("def")).await);
     }
 
     #[tokio::test]

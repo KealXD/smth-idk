@@ -733,9 +733,10 @@ where
 #[cfg(test)]
 mod tests {
     use super::{
+        Argument, ArgumentValue,
         HashMap, Library, Path, SidedDataEntry, ZGC_MIN_CORES, ZGC_MIN_HEAP_MB,
         append_profile_game_arguments, classpaths, drop_repeated_arguments, flag_supported,
-        get_library, is_collector_flag, java_arguments, minecraft_arguments, performance_flags,
+        get_library, is_collector_flag, java_arguments, join_server_arguments, minecraft_arguments, performance_flags,
         processor_arguments, split_custom_args, uses_legacy_launch,
     };
     use oneclient_common::Resolution;

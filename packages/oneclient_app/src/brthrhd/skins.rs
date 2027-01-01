@@ -1,8 +1,24 @@
 //! Skins of players without a Microsoft account
 
+use brthrhd::figure::Picture;
 use brthrhd::party::Person;
+use bytes::Bytes;
+use freya::engine::prelude::{AlphaType, ColorType, ImageInfo, SkData, SkImage, images};
 use oneclient_core::LauncherState;
 use oneclient_mc::PlayerProfileView;
+
+/// A skin to draw. Old ones, half as high, become what the game makes of them.
+#[must_use]
+pub fn image(bytes: &Bytes) -> Option<SkImage> {
+    let skin = SkImage::from_encoded(SkData::new_copy(bytes))?;
+    if skin.width() != 2 * skin.height() {
+        return Some(skin.make_raster_image(None, None).unwrap_or(skin));
+    }
+    let new = Picture::from_png(bytes)?.modern_skin().to_image();
+    let size = (new.width() as i32, new.height() as i32);
+    let info = ImageInfo::new(size, ColorType::RGBA8888, AlphaType::Unpremul, None);
+    images::raster_from_data(&info, SkData::new_copy(&new), info.min_row_bytes())
+}
 
 /// The profile of an account of ours that Mojang doesn't know
 pub async fn own_profile(state: &LauncherState, uuid: &str) -> Option<PlayerProfileView> {

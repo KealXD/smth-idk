@@ -44,7 +44,7 @@ impl Component for SkinOf {
         let slim = slim || self.slim;
         let mut skins = self.skins;
         use_side_effect_with_deps(&(self.id.clone(), bytes, slim), move |(id, bytes, slim)| {
-            if let Some(picture) = Picture::from_png(bytes) {
+            if let Some(picture) = Picture::from_png(bytes).map(Picture::modern_skin) {
                 skins.write().insert(id.clone(), (Arc::new(picture), *slim));
             }
         });

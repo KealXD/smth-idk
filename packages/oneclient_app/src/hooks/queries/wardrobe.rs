@@ -209,6 +209,10 @@ async fn mojang_profile(account: &MinecraftAccount) -> Result<MojangFullPlayerPr
     .await
     .map_err(mojang_read_message)?;
     cache_profile(account.id, &profile);
+    // changed somewhere else: the account's picture and the lobby show it from now on too
+    if oneclient_mc::refresh_profile_view(&account.id.to_string(), profile.clone()).await {
+        QueriesStorage::<FetchPlayerProfileQuery>::invalidate_all().await;
+    }
     Ok(profile)
 }
 

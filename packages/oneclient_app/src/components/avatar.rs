@@ -1,6 +1,6 @@
 use bytes::Bytes;
 use freya::elements::image::{ImageHandle, image};
-use freya::engine::prelude::{Paint, SkData, SkImage, raster_n32_premul};
+use freya::engine::prelude::{Paint, raster_n32_premul};
 use freya::prelude::*;
 
 use crate::hooks::use_player_skin_from;
@@ -119,9 +119,7 @@ fn face_size(texel: u32, scale_factor: f32) -> f32 {
 }
 
 fn compose_head(skin_bytes: &Bytes, texel: u32) -> Option<ImageHandle> {
-    let data = unsafe { SkData::new_bytes(skin_bytes) };
-    let skin = SkImage::from_encoded(data)?;
-    let skin = skin.make_raster_image(None, None).unwrap_or(skin);
+    let skin = crate::brthrhd::skins::image(skin_bytes)?;
 
     let side = (FACE as u32 * texel) as i32;
     let mut surface = raster_n32_premul((side, side))?;

@@ -384,7 +384,7 @@ impl Player {
 
     fn load(&mut self, look: Look) {
         let mut scene = Scene::default();
-        let mut textures = vec![decode(&look.skin), None];
+        let mut textures = vec![crate::brthrhd::skins::image(&look.skin), None];
         let mut cape_glow = None;
 
         scene.load_player(PLAYER, if look.slim { Arms::Slim } else { Arms::Wide });

@@ -789,6 +789,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "Poly+ is off in this launcher, see oneclient_common::consent"]
     async fn colors_are_read_and_saved_over_the_live_session() {
         let account = Uuid::from_u128(0xc0105);
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");

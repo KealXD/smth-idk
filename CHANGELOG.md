@@ -3,6 +3,11 @@
 The launcher shows these notes when it offers a new version. Changes that came with OneClient are in
 [docs/ONECLIENT_CHANGELOG.md](docs/ONECLIENT_CHANGELOG.md).
 
+## 1.0.1 (2027-01-01)
+
+- Old skins, half as high, look like they do in the game: with a face instead of a black box, and both arms and legs.
+- A skin that was changed somewhere else shows up in the lobby as soon as the wardrobe has seen it.
+
 ## 1.0.0 (2027-01-01)
 
 - The first version: everything of BRTHRHD Client, rebuilt on OneClient.

@@ -274,7 +274,7 @@ impl Component for CosmeticsPage {
         let (bytes, slim) = use_player_skin_from(account.map(|a| a.id.to_string()).unwrap_or_default(), None);
         let mut skin = use_state(|| (Arc::new(plain_skin("me")), false));
         use_side_effect_with_deps(&(bytes, slim), move |(bytes, slim)| {
-            if let Some(picture) = Picture::from_png(bytes) {
+            if let Some(picture) = Picture::from_png(bytes).map(Picture::modern_skin) {
                 skin.set((Arc::new(picture), *slim));
             }
         });

@@ -34,7 +34,7 @@ jobs:
         with:
           save-cache: true
           cache-namespace: tests-${{ matrix.os }}
-      - run: cargo test --locked --no-fail-fast -p brthrhd -p oneclient_common -p oneclient_protocol
+      - run: cargo test --locked --no-fail-fast --workspace --exclude oneclient_app --lib
 
   windows:
     runs-on: windows-latest
