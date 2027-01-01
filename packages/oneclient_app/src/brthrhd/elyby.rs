@@ -89,10 +89,14 @@ pub fn use_elyby_login() -> ElybyLogin {
     ElybyLogin { login: use_state(|| None), busy: use_state(|| false), error: use_state(|| None), owner: current_scope_id() }
 }
 
-/// Their page takes the code from the address, so there's nothing to type
+/// Their page takes the code from the address, so there's nothing to type. Mostly it's in there already.
 fn page_of(login: &DeviceCodeLogin) -> String {
-    let separator = if login.verification_uri.contains('?') { '&' } else { '?' };
-    format!("{}{separator}user_code={}", login.verification_uri, login.user_code)
+    let page = &login.verification_uri;
+    if page.contains("user_code=") {
+        return page.clone();
+    }
+    let separator = if page.contains('?') { '&' } else { '?' };
+    format!("{page}{separator}user_code={}", login.user_code)
 }
 
 fn dialog(login: &DeviceCodeLogin, handle: ElybyLogin) -> Element {
@@ -187,4 +191,28 @@ fn dialog(login: &DeviceCodeLogin, handle: ElybyLogin) -> Element {
             ),
         )
         .into_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_page_gets_the_code_once() {
+        for (given, opened) in [
+            ("https://e/code", "https://e/code?user_code=ABCD"),
+            ("https://e/code?lang=en", "https://e/code?lang=en&user_code=ABCD"),
+            ("https://e/code?user_code=ABCD", "https://e/code?user_code=ABCD"),
+        ] {
+            let login = DeviceCodeLogin {
+                user_code: "ABCD".into(),
+                device_code: String::new(),
+                verification_uri: given.into(),
+                expires_in: 600,
+                interval: 5,
+                message: String::new(),
+            };
+            assert_eq!(page_of(&login), opened);
+        }
+    }
 }

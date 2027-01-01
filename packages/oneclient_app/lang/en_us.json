@@ -2868,7 +2868,7 @@
   "oneclient.notifications.phase.minecraft": "%s Minecraft",
   "oneclient.notifications.phase.packages": "%s Packages",
   "oneclient.notifications.preparing": "Preparing...",
-  "oneclient.onboarding.account.add": "Add Account",
+  "oneclient.onboarding.account.add": "Add Microsoft account",
   "oneclient.onboarding.account.signing_in": "Signing in...",
   "oneclient.onboarding.account.subtitle": "Before you continue, we require you to own a copy of Minecraft: Java Edition.",
   "oneclient.onboarding.account.title": "Account",
