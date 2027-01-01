@@ -51,16 +51,11 @@ impl Component for SettingsLobby {
                 IconType::Colors,
                 t("brthrhd.settings.lobby.look.title"),
                 t("brthrhd.settings.lobby.look.description"),
-                edit.choice(
-                    ours.look,
-                    Look::ALL,
-                    |v| match v {
-                        Look::Standard => t("brthrhd.settings.lobby.look.standard"),
-                        Look::Tungsten => t("brthrhd.settings.lobby.look.tungsten"),
-                        Look::Platinum => t("brthrhd.settings.lobby.look.platinum"),
-                    },
-                    |s, v| s.look = v,
-                ),
+                edit.look(crate::brthrhd::look::active(), |v| match v {
+                    Look::Standard => t("brthrhd.settings.lobby.look.standard"),
+                    Look::Tungsten => t("brthrhd.settings.lobby.look.tungsten"),
+                    Look::Platinum => t("brthrhd.settings.lobby.look.platinum"),
+                }),
             ))
             .child(section_header(t("brthrhd.settings.lobby.section.home")))
             .child(settings_row(

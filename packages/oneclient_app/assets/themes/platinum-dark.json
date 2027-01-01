@@ -1,0 +1,22 @@
+{
+  "name": "Platinum Dark",
+  "radius_scale": 0.3,
+  "colors": {
+    "light": false,
+    "page": "#050505",
+    "page_elevated": "#0B0C0C",
+    "card": "#0F0F10",
+    "component": "#151617",
+    "border": "#F4F5F51A",
+    "text": "#F4F5F5",
+    "text_secondary": "#AFB1B6",
+    "accent": "#E6E9EF",
+    "danger": "#FB7971",
+    "success": "#19B66F",
+    "warning": "#DC9100",
+    "info": "#00AAEC",
+    "border_control": "#F4F5F56B",
+    "on_accent": "#0B0B10",
+    "focus_ring": "#E6E9EF"
+  }
+}

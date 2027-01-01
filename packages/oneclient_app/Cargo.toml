@@ -109,7 +109,7 @@ windows = { version = "=0.62.2", features = [
 winresource = "=0.1.31"
 
 [package.metadata.packager]
-product-name = "Brthrhd Reincarnated"
+product-name = "Brthrhd --Reincarnated--"
 identifier = "io.github.kealxd.BrthrhdReincarnated"
 category = "Game"
 publisher = "KealXD"
@@ -126,6 +126,8 @@ icons = [
   "icons/icon.ico",
 ]
 resources = [
+  { src = "../../LICENSE", target = "LICENSE.txt" },
+  { src = "../../ATTRIBUTION.md", target = "ATTRIBUTION.md" },
   # >>> CRT_RESOURCES >>>
   # <<< CRT_RESOURCES <<<
 ]
@@ -135,6 +137,7 @@ digest-algorithm = "sha256"
 timestamp-url = "https://timestamp.digicert.com"
 
 [package.metadata.packager.nsis]
+installer-icon = "icons/icon.ico"
 preinstall-section = """
 Section "-BrthrhdWaitForExit"
   ; The updater starts this installer unattended and then quits. The packager's own

@@ -88,7 +88,6 @@ choices!(
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
-    pub look: Look,
     pub performance: Performance,
     pub mods: Mods,
     pub cosmetics: Cosmetics,
@@ -96,8 +95,18 @@ pub struct Settings {
     pub home: Home,
     pub alternate: Alternate,
     pub updates: Updates,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub before_look: Option<BeforeLook>,
     /// The player knows that the game draws on the CPU and doesn't want to hear about it
     pub ignore_software_gl: bool,
+}
+
+/// The theme there was before Tungsten or Platinum
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BeforeLook {
+    pub theme: String,
+    pub accent: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -500,8 +509,8 @@ mod tests {
 
     #[test]
     fn a_choice_from_a_newer_version_is_the_usual() {
-        let s: Settings = serde_json::from_str(r#"{"look":"copper","home":{"backdrop":"night"}}"#).unwrap();
-        assert_eq!((s.look, s.home.backdrop), (Look::Standard, Backdrop::Night));
+        let s: Settings = serde_json::from_str(r#"{"home":{"backdrop":"night","panel":"copper"}}"#).unwrap();
+        assert_eq!((s.home.panel, s.home.backdrop), (PanelSide::Right, Backdrop::Night));
     }
 
     #[test]

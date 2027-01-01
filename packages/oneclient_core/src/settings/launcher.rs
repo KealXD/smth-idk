@@ -5,6 +5,9 @@ use serde::{Deserialize, Serialize};
 
 use oneclient_cluster::GameSettingsProfile;
 
+/// What the launcher looks like until someone picks something else
+pub const DEFAULT_THEME: &str = "midnight-dark";
+
 pub const INSTANCE_CONTENT_VIEW_KEY: &str = "cluster.content";
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Default)]
@@ -214,7 +217,7 @@ impl Default for LauncherSettings {
             high_contrast: false,
             controller_navigation: true,
             fullscreen_workspaces: true,
-            theme: "dark".to_string(),
+            theme: DEFAULT_THEME.to_string(),
             accent_color: None,
             language: None,
             view_states: BTreeMap::new(),

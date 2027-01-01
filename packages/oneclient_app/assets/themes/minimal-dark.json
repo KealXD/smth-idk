@@ -1,0 +1,22 @@
+{
+  "name": "Minimal Dark",
+  "radius_scale": 0.45,
+  "colors": {
+    "light": false,
+    "page": "#101014",
+    "page_elevated": "#161618",
+    "card": "#19191C",
+    "component": "#1F1F23",
+    "border": "#F4F4F51A",
+    "text": "#F4F4F5",
+    "text_secondary": "#AFAFB6",
+    "accent": "#E4E4E7",
+    "danger": "#FB7971",
+    "success": "#19B66F",
+    "warning": "#DC9100",
+    "info": "#00AAEC",
+    "border_control": "#F4F4F56B",
+    "on_accent": "#0B0B10",
+    "focus_ring": "#E4E4E7"
+  }
+}

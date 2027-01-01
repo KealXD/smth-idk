@@ -216,7 +216,13 @@ fn main() {
     let _tokio_guard = rt.enter();
 
     crash_report::stage("finding the data folder");
-    let adopted = rt.block_on(oneclient_core::relocate::adopt_legacy_dir());
+    let portable = brthrhd::update::portable_dir();
+    let adopted = if let Some(dir) = portable.clone() {
+        oneclient_common::paths::set_launcher_dir(dir);
+        Ok(None)
+    } else {
+        rt.block_on(oneclient_core::relocate::adopt_legacy_dir())
+    };
 
     // no settings file is the sign of a fresh install, but not proof of one
     let never_set_up = oneclient_common::paths::settings_file()
@@ -228,7 +234,7 @@ fn main() {
     let was_damaged = oneclient_common::paths::damaged_settings_file()
         .map(|path| path.exists())
         .unwrap_or(false);
-    let needs_location = never_set_up && !has_database && !was_damaged;
+    let needs_location = never_set_up && !has_database && !was_damaged && portable.is_none();
 
     crash_report::stage("checking for another running launcher");
     let mut unprotected = None;
@@ -370,6 +376,7 @@ fn main() {
                 .unwrap_or(128 * 1024 * 1024),
         )
         .with_plugin(oneclient_app::DialogFocusPlugin::default())
+        .with_plugin(oneclient_app::brthrhd::graphics::GraphicsPlugin)
         .with_plugin(polyfrost_design::freya::controller::ControllerPlugin)
         .with_plugin(freya::metrics::MetricsPlugin::default())
         .with_default_font(theme::DEFAULT_FONT);

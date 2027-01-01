@@ -1,0 +1,22 @@
+{
+  "name": "Platinum Light",
+  "radius_scale": 0.3,
+  "colors": {
+    "light": true,
+    "page": "#E6E7EA",
+    "page_elevated": "#DFE1E4",
+    "card": "#F3F3F4",
+    "component": "#F8F8F9",
+    "border": "#1C1E211F",
+    "text": "#1C1E21",
+    "text_secondary": "#4D525B",
+    "accent": "#1F232B",
+    "danger": "#971A1E",
+    "success": "#005932",
+    "warning": "#6C4500",
+    "info": "#005375",
+    "border_control": "#1C1E218C",
+    "on_accent": "#FFFFFF",
+    "focus_ring": "#1F232B"
+  }
+}

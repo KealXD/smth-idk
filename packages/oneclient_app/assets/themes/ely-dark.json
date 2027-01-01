@@ -1,0 +1,21 @@
+{
+  "name": "Ely Dark",
+  "colors": {
+    "light": false,
+    "page": "#101914",
+    "page_elevated": "#141F1A",
+    "card": "#17241D",
+    "component": "#1C2C24",
+    "border": "#F3F7F51A",
+    "text": "#F3F7F5",
+    "text_secondary": "#A8BDB2",
+    "accent": "#2FBF71",
+    "danger": "#FB7971",
+    "success": "#19B66F",
+    "warning": "#DC9100",
+    "info": "#00AAEC",
+    "border_control": "#F3F7F56B",
+    "on_accent": "#0B0B10",
+    "focus_ring": "#2FBF71"
+  }
+}

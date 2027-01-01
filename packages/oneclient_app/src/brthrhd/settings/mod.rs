@@ -14,7 +14,7 @@ pub use game::SettingsGame;
 pub use lobby::SettingsLobby;
 pub use party::SettingsParty;
 
-use brthrhd::settings::Settings;
+use brthrhd::settings::{Look, Settings};
 use freya::prelude::*;
 
 use crate::components::{Dropdown, ToggleControlled, toggle_controlled};
@@ -53,6 +53,20 @@ impl Edit {
             .on_select(move |at: usize| {
                 if let Some(picked) = all.get(at) {
                     edit.change(|s| set(s, *picked));
+                }
+            })
+            .into_element()
+    }
+
+    /// The launcher's finish, which is in its theme
+    pub(super) fn look(&self, now: Look, name: impl Fn(Look) -> &'static str) -> Element {
+        let actions = self.0.clone();
+        Dropdown::new(name(now), Look::ALL.iter().map(|v| name(*v).to_owned()).collect())
+            .width(settings_control_width())
+            .height(Size::px(34.))
+            .on_select(move |at: usize| {
+                if let Some(picked) = Look::ALL.get(at) {
+                    actions.edit_settings(|s| super::look::switch(s, *picked));
                 }
             })
             .into_element()

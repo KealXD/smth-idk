@@ -1,0 +1,22 @@
+{
+  "name": "Nether Dark",
+  "radius_scale": 0.75,
+  "colors": {
+    "light": false,
+    "page": "#1A110F",
+    "page_elevated": "#201613",
+    "card": "#251916",
+    "component": "#2D1E1A",
+    "border": "#F7F3F21A",
+    "text": "#F7F3F2",
+    "text_secondary": "#BDACA8",
+    "accent": "#FF5A36",
+    "danger": "#FB7971",
+    "success": "#19B66F",
+    "warning": "#DC9100",
+    "info": "#00AAEC",
+    "border_control": "#F7F3F26B",
+    "on_accent": "#0B0B10",
+    "focus_ring": "#FF5A36"
+  }
+}

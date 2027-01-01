@@ -732,6 +732,8 @@ async fn start(
 
     if let Some(gpu) = profile.gpu().or(crate::game::gpu::DEFAULT) {
         crate::game::gpu::select(&mut command, &java.absolute_path, gpu).await;
+    } else if let Some(gpu) = tokio::task::spawn_blocking(crate::game::gpu::preferred).await.ok().flatten() {
+        crate::game::gpu::select(&mut command, &java.absolute_path, &gpu.id).await;
     }
 
     apply_env(&mut command, &profile);

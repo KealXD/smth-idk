@@ -263,7 +263,7 @@ fn navbar_left(show_logo: bool, over_art: bool, glass: bool, amount: f32) -> imp
                     )));
             })
         })
-        .child(brand_asset(
+        .child(crate::brthrhd::look::emblem(if show_logo { symbol_size * 1.4 } else { symbol_size }).unwrap_or_else(|| brand_asset(
             false,
             symbol_size,
             symbol_size,
@@ -275,7 +275,7 @@ fn navbar_left(show_logo: bool, over_art: bool, glass: bool, amount: f32) -> imp
                     primary_color(over_art)
                 })
                 .into_element(),
-        ))
+        )))
         .maybe(show_logo, |rect| {
             rect.child(if glass {
                 brand_asset(
@@ -328,7 +328,7 @@ struct BrandOnArtwork {
 impl Component for BrandOnArtwork {
     fn render(&self) -> impl IntoElement {
         let (asset, w, h, scale) = if self.wordmark {
-            ("logo.svg", 168., 35., 168. / 156.)
+            (crate::brthrhd::look::logo(), 168., 35., 168. / 156.)
         } else {
             let size = if self.compact {
                 GLASS_COMPACT_LOGO_PX

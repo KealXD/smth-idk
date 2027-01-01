@@ -1,0 +1,21 @@
+{
+  "name": "Daylight Dark",
+  "colors": {
+    "light": false,
+    "page": "#141921",
+    "page_elevated": "#181E28",
+    "card": "#1B222C",
+    "component": "#202834",
+    "border": "#F2F4F71A",
+    "text": "#F2F4F7",
+    "text_secondary": "#A8B0BD",
+    "accent": "#3B82F6",
+    "danger": "#FB7971",
+    "success": "#19B66F",
+    "warning": "#DC9100",
+    "info": "#00AAEC",
+    "border_control": "#F2F4F76B",
+    "on_accent": "#FFFFFF",
+    "focus_ring": "#3B82F6"
+  }
+}

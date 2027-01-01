@@ -10,7 +10,7 @@ use crate::components::{
     Dropdown, Icon, IconType, TextInput, memory_field, toggle, validate_number,
 };
 use crate::hooks::{use_dispatch, use_settings_snapshot};
-use crate::i18n::t;
+use crate::i18n::{t, tf};
 use crate::layout::SearchItem;
 use crate::theme::colors;
 use crate::view::app::settings::{resettable, resettable_all, section_header, settings_row};
@@ -81,6 +81,7 @@ impl Component for SettingsMinecraft {
             move || v
         });
         let gpus = use_state(oneclient_core::game::gpu::detect);
+        let preferred_gpu = use_hook(oneclient_core::game::gpu::preferred);
         #[cfg(target_os = "linux")]
         let gamemode = use_state({
             let v = profile
@@ -305,7 +306,7 @@ impl Component for SettingsMinecraft {
                 IconType::Rocket02,
                 t("oneclient.settings.minecraft.gpu.title"),
                 t("oneclient.settings.minecraft.gpu.description"),
-                resettable(gpu_field(gpu, &gpus.read()), gpu, None),
+                resettable(gpu_field(gpu, &gpus.read(), preferred_gpu), gpu, None),
             ))
         };
 
@@ -330,8 +331,12 @@ fn with_os_extra(
 fn gpu_field(
     mut selected: State<Option<String>>,
     gpus: &[oneclient_core::game::gpu::Gpu],
+    preferred: Option<oneclient_core::game::gpu::Gpu>,
 ) -> impl IntoElement {
-    let system_default = t("oneclient.settings.minecraft.gpu.system_default");
+    let system_default = preferred.map_or_else(
+        || t("oneclient.settings.minecraft.gpu.system_default").to_owned(),
+        |gpu| tf("brthrhd.settings.game.gpu.automatic", &[&gpu.name]),
+    );
 
     let default = oneclient_core::game::gpu::DEFAULT;
 

@@ -1,5 +1,5 @@
-//! Finding, fetching and putting in place newer versions of the launcher. The "downloads" branch of the
-//! repository holds the packages and a small file that names the newest version (packaging/release.sh fills it).
+//! Finding, fetching and putting in place newer versions of the launcher. Every release holds the packages and a small
+//! file that describes it (packaging/make_feed.py writes that).
 
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -12,15 +12,27 @@ use tokio::io::AsyncWriteExt;
 
 use crate::version;
 
-pub const PAGE_URL: &str = "https://github.com/KealXD/smth-idk/tree/downloads";
-pub const FEED_URL: &str = "https://github.com/KealXD/smth-idk/raw/downloads/latest.json";
-pub const CHANGELOG_URL: &str = "https://github.com/KealXD/smth-idk/raw/downloads/changelog.json";
+pub const PAGE_URL: &str = "https://github.com/KealXD/smth-idk/releases/latest";
+pub const FEED_URL: &str = "https://github.com/KealXD/smth-idk/releases/latest/download/latest.json";
+pub const CHANGELOG_URL: &str = "https://github.com/KealXD/smth-idk/releases/latest/download/changelog.json";
 
 /// Next to the program, it makes the launcher keep everything in its own folder
 pub const PORTABLE_MARK: &str = "portable.txt";
 
 /// What a copy of the program that has been replaced is called until it can be removed
 const OLD: &str = "old";
+
+/// Where a portable copy keeps everything: in its own folder, so that it can move to another drive or PC
+#[must_use]
+pub fn portable_dir() -> Option<PathBuf> {
+    portable_in(std::env::current_exe().ok()?.parent()?)
+}
+
+fn portable_in(folder: &Path) -> Option<PathBuf> {
+    let data = folder.join("data");
+    // a folder that can't be written to would only make the launcher fail
+    (folder.join(PORTABLE_MARK).is_file() && std::fs::create_dir_all(&data).is_ok()).then_some(data)
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum UpdateError {
@@ -362,6 +374,16 @@ mod tests {
             "b".repeat(64)
         ))
         .unwrap()
+    }
+
+    #[test]
+    fn only_a_marked_copy_keeps_its_data_with_it() {
+        let folder = tempfile::tempdir().unwrap();
+        assert_eq!(portable_in(folder.path()), None);
+        assert!(!folder.path().join("data").exists());
+        std::fs::write(folder.path().join(PORTABLE_MARK), "").unwrap();
+        assert_eq!(portable_in(folder.path()), Some(folder.path().join("data")));
+        assert!(folder.path().join("data").is_dir());
     }
 
     #[test]

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Brthrhd --Reincarnated--
+GenericName=Minecraft Launcher
+Comment=Minecraft launcher with parties, cosmetics and its own lobby
+Exec=brthrhd-reincarnated %u
+Icon=io.github.KealXD.BrthrhdReincarnated
+Terminal=false
+StartupNotify=true
+Categories=Game;
+Keywords=minecraft;mc;launcher;game;brthrhd;
+MimeType=x-scheme-handler/brthrhd;
+StartupWMClass=brthrhd-reincarnated

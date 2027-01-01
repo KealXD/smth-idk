@@ -487,7 +487,7 @@ fn delete_family(id: &str, dispatch: &Actions) {
                 }
                 dispatch.edit_settings(|settings| {
                     if theme_needs_fallback(&settings.theme, &affected, is_known) {
-                        settings.theme = "dark".into();
+                        settings.theme = oneclient_core::settings::DEFAULT_THEME.into();
                     }
                 });
             }

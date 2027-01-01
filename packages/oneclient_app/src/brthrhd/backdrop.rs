@@ -57,7 +57,7 @@ impl Component for LobbyBackdrop {
         let solid = brthrhd::name_colours::from_hex(home.solid.trim_start_matches('#')).unwrap_or([0x15, 0x13, 0x1d]);
         let scene = Scene {
             backdrop: home.backdrop,
-            look: ours.look,
+            look: super::look::active(),
             image: match home.backdrop {
                 Backdrop::Image => home.image.clone(),
                 Backdrop::Screenshot => screenshot,
@@ -162,8 +162,7 @@ fn draw(scene: &Scene, picture: Option<&Image>, pixels: (i32, i32), scale: f32) 
             fitted(&p, picture?, w, h, scene.fit);
         }
         _ => match scene.look {
-            Look::Platinum => field(&p, w, h, scene.look),
-            Look::Tungsten => field(&p, w, h, scene.look),
+            Look::Platinum | Look::Tungsten => field(&p, w, h, scene.look, scene.dark),
             Look::Standard => hills(&p, w, h, scene.accent, scene.dark),
         },
     }
@@ -214,19 +213,27 @@ fn fitted(p: &Painter<'_>, image: &Image, w: f32, h: f32, fit: ImageFit) {
     }
 }
 
-/// Platinum: black, the V large and faint, fine silver diagonals. Tungsten: navy with the flag and steel ones.
-fn field(p: &Painter<'_>, w: f32, h: f32, look: Look) {
+/// Platinum: black, the V large and faint, fine silver diagonals. Tungsten: navy with the flag and steel ones. In the
+/// light themes they are engraved in silver and pale steel.
+fn field(p: &Painter<'_>, w: f32, h: f32, look: Look, dark: bool) {
     let platinum = look == Look::Platinum;
-    let (ground, name, faint) = if platinum {
-        (rgb(4, 4, 5), "backdrop-platinum", 0.16)
-    } else {
-        (rgb(8, 16, 38), "backdrop-tungsten", 0.30)
+    let (ground, name, faint) = match (platinum, dark) {
+        (true, true) => (rgb(4, 4, 5), "backdrop-platinum", 0.16),
+        (true, false) => (rgb(240, 241, 244), "backdrop-platinum", 0.10),
+        (false, true) => (rgb(8, 16, 38), "backdrop-tungsten", 0.30),
+        (false, false) => (rgb(232, 238, 249), "backdrop-tungsten", 0.13),
     };
     p.rect(0., 0., w, h, ground);
     if let Some(art) = art(name) {
         fitted(&p.faded(faint), &art, w, h, ImageFit::Cover);
     }
-    let (line, gap) = if platinum { (rgba(255, 255, 255, 10), 22.) } else { (rgba(170, 200, 255, 12), 26.) };
+    let gap = if platinum { 22. } else { 26. };
+    let line = match (platinum, dark) {
+        (true, true) => rgba(255, 255, 255, 10),
+        (false, true) => rgba(170, 200, 255, 12),
+        (true, false) => rgba(0, 0, 0, 9),
+        (false, false) => rgba(30, 60, 130, 12),
+    };
     let mut x = -h;
     while x < w {
         let (from, to) = if platinum { (h, 0.) } else { (0., h) };

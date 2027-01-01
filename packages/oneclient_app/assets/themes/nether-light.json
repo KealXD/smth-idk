@@ -1,0 +1,22 @@
+{
+  "name": "Nether Light",
+  "radius_scale": 0.75,
+  "colors": {
+    "light": true,
+    "page": "#F2E2DE",
+    "page_elevated": "#EFDAD4",
+    "card": "#F9F0EE",
+    "component": "#FBF7F6",
+    "border": "#2918141F",
+    "text": "#291814",
+    "text_secondary": "#654A43",
+    "accent": "#C2410C",
+    "danger": "#971A1E",
+    "success": "#005932",
+    "warning": "#6C4500",
+    "info": "#005375",
+    "border_control": "#2918148C",
+    "on_accent": "#FFFFFF",
+    "focus_ring": "#C2410C"
+  }
+}

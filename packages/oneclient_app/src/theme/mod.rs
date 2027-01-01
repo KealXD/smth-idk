@@ -3,7 +3,6 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::OnceLock;
 
 use bytes::Bytes;
 use freya::prelude::*;
@@ -27,9 +26,25 @@ const PIXEL_BOOST_MAX: f32 = 2.5;
 const PIXEL_BOOST_END: f32 = 17.;
 const PIXEL_BOOST_RANGE: f32 = 8.;
 
-const BUILTIN_THEMES: [&str; 6] = [
+const BUILTIN_THEMES: [&str; 22] = [
     "dark",
     "light",
+    "midnight-dark",
+    "midnight-light",
+    "daylight-dark",
+    "daylight-light",
+    "ely-dark",
+    "ely-light",
+    "nether-dark",
+    "nether-light",
+    "ocean-dark",
+    "ocean-light",
+    "minimal-dark",
+    "minimal-light",
+    "tungsten-dark",
+    "tungsten-light",
+    "platinum-dark",
+    "platinum-light",
     "polyglass-dark",
     "polyglass-light",
     "minecraft-dark",
@@ -707,9 +722,8 @@ pub fn wordmark(width: f32, height: f32, color: Color) -> Element {
             .color(color)
             .into_element();
     }
-    static LOGO: OnceLock<Bytes> = OnceLock::new();
-    let bytes = LOGO.get_or_init(|| AppAssets::get_bytes("logo.svg").unwrap_or_default());
-    SvgViewer::new(("logo.svg", bytes.clone()))
+    let logo = crate::brthrhd::look::logo();
+    SvgViewer::new((logo, AppAssets::get_bytes(logo).unwrap_or_default()))
         .show_loader(false)
         .width(Size::px(width))
         .height(Size::px(height))

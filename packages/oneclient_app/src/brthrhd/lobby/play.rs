@@ -1,5 +1,5 @@
-use brthrhd::settings::ButtonStyle;
 use brthrhd::optimise::Kind;
+use brthrhd::settings::{ButtonStyle, Look as Finish};
 use freya::prelude::*;
 use freya::router::RouterContext;
 use oneclient_core::clusters::Cluster;
@@ -17,6 +17,7 @@ use crate::hooks::{
     use_settings_snapshot,
 };
 use crate::i18n::{t, tf};
+use crate::theme::colors::contrast_ratio;
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::{border_all_color, last_played_label};
 use crate::utils::{format_duration, sort_clusters_for_home};
@@ -327,32 +328,77 @@ struct Look {
     style: ButtonStyle,
     lit: bool,
     ink: Color,
+    finish: Finish,
+}
+
+/// Where the gradient goes from the accent: on around the rainbow, as far as what's written on it stays readable
+fn towards(from: Color, ink: Color) -> Color {
+    let hsv = paint::rgb(from.r(), from.g(), from.b()).to_hsv();
+    let end = |by: f32| {
+        let to = paint::hsv(hsv.h + by, hsv.s, hsv.v);
+        Color::from_rgb(to.r(), to.g(), to.b())
+    };
+    let need = contrast_ratio(from, ink).min(3.);
+    [38., -38., 20., -20., 10., -10.].map(end).into_iter().find(|to| contrast_ratio(*to, ink) >= need).unwrap_or(from)
 }
 
 impl Look {
     fn of(style: ButtonStyle, lit: bool) -> Self {
-        let ink = if style == ButtonStyle::Outline { colors::fg_primary() } else { colors::on_brand() };
-        Self { style, lit, ink }
+        let finish = crate::brthrhd::look::active();
+        let ink = match finish {
+            Finish::Tungsten => Color::WHITE,
+            Finish::Platinum => Color::from_rgb(5, 5, 5),
+            Finish::Standard if style == ButtonStyle::Outline => colors::fg_primary(),
+            Finish::Standard => colors::on_brand(),
+        };
+        Self { style, lit, ink, finish }
     }
 
     fn dress(&self, el: Rect, radius: f32) -> Rect {
         let brand = if self.lit { colors::brand_hover() } else { colors::brand() };
         let el = el.corner_radius(rounded(radius));
+        let metal = match self.finish {
+            Finish::Standard => None,
+            // white on steel, and black on polished silver; a little brighter under the mouse
+            Finish::Tungsten if self.lit => Some(([0x7da2ea, 0x4a72c6, 0x274a92], 0xc3d5fa)),
+            Finish::Tungsten => Some(([0x6f95e0, 0x3c63b4, 0x1d3a7a], 0xa9c1f0)),
+            Finish::Platinum if self.lit => Some(([0xffffff, 0xdde1e9, 0xa3a9b5], 0xffffff)),
+            Finish::Platinum => Some(([0xffffff, 0xc9ced8, 0x8a909c], 0xffffff)),
+        };
+        if let Some((stops, edge)) = metal {
+            let color = |hex: u32| Color::from_rgb((hex >> 16) as u8, (hex >> 8) as u8, hex as u8);
+            let [a, b, c] = stops.map(color);
+            return el
+                .background(LinearGradient::new().angle(315.).stop((a, 0.)).stop((b, 50.)).stop((c, 100.)))
+                .border(border_all_color(1., color(edge)));
+        }
         match self.style {
             ButtonStyle::Filled => el.background(brand),
             ButtonStyle::Outline => el
                 .background(colors::card().with_a(if self.lit { 235 } else { 190 }))
                 .border(border_all_color(2., brand)),
             ButtonStyle::Gradient => {
-                // towards the next colour of the rainbow
-                let ink = paint::rgb(brand.r(), brand.g(), brand.b()).to_hsv();
-                let end = paint::hsv(ink.h + 38., ink.s, ink.v);
-                el.background(
-                    LinearGradient::new()
-                        .angle(90.)
-                        .stop((brand, 0.))
-                        .stop((Color::from_rgb(end.r(), end.g(), end.b()), 100.)),
-                )
+                let end = towards(brand, self.ink);
+                el.background(LinearGradient::new().angle(90.).stop((brand, 0.)).stop((end, 100.)))
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn play_stays_readable_on_every_theme() {
+        for theme in crate::theme::themes() {
+            let (brand, ink) = (theme.colors.accent.0, theme.colors.on_accent.0);
+            let end = towards(brand, ink);
+            for t in [0., 0.5, 1.] {
+                let of = |c: Color| paint::rgb(c.r(), c.g(), c.b());
+                let at = paint::mix(of(brand), of(end), t);
+                let contrast = contrast_ratio(Color::from_rgb(at.r(), at.g(), at.b()), ink);
+                assert!(contrast >= contrast_ratio(brand, ink).min(2.9), "{} at {t}: {contrast}", theme.id);
             }
         }
     }

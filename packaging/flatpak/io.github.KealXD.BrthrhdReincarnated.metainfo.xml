@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.KealXD.BrthrhdReincarnated</id>
+  <name>Brthrhd --Reincarnated--</name>
+  <developer id="io.github.kealxd"><name>KealXD</name></developer>
+  <summary>Minecraft launcher with parties, cosmetics and its own lobby</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <description>
+    <p>A Minecraft launcher with a lobby, parties and friends, shared worlds, cosmetics that other players see, and one-click optimising. It is built on OneClient by Polyfrost and not made or supported by them.</p>
+  </description>
+  <launchable type="desktop-id">io.github.KealXD.BrthrhdReincarnated.desktop</launchable>
+  <url type="homepage">https://github.com/KealXD/smth-idk</url>
+  <url type="bugtracker">https://github.com/KealXD/smth-idk/issues</url>
+  <content_rating type="oars-1.1"><content_attribute id="social-chat">intense</content_attribute></content_rating>
+  <releases><release version="@VERSION@" date="@DATE@"/></releases>
+</component>

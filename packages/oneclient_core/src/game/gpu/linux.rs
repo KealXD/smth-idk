@@ -43,6 +43,21 @@ pub struct Card {
     pub pci_address: String,
     pub name: String,
     pub driver: Driver,
+    /// It's the one the screen came up on
+    pub boot: bool,
+}
+
+/// The NVIDIA card of a laptop, which the system leaves idle for the other one unless it's asked not to
+pub fn idle_nvidia(cards: &[Card]) -> Option<&Card> {
+    let (mut nvidia, mut others) = (None, 0);
+    for card in cards {
+        match card.driver {
+            Driver::Nvidia if nvidia.is_none() => nvidia = Some(card),
+            Driver::Nvidia => return None,
+            _ => others += 1,
+        }
+    }
+    nvidia.filter(|card| others > 0 && !card.boot)
 }
 
 pub fn offload_env(card: &Card) -> Vec<(&'static str, String)> {
@@ -62,6 +77,13 @@ pub fn offload_env(card: &Card) -> Vec<(&'static str, String)> {
     }
 
     env
+}
+
+#[cfg(target_os = "linux")]
+pub fn flatpak_has_nvidia() -> bool {
+    std::fs::read_dir("/usr/lib/x86_64-linux-gnu/GL").is_ok_and(|found| {
+        found.flatten().any(|entry| entry.file_name().to_string_lossy().starts_with("nvidia-"))
+    })
 }
 
 #[cfg(target_os = "linux")]
@@ -109,6 +131,7 @@ fn read_pci_devices(root: &Path, ids: &str) -> Vec<Card> {
             pci_address: address.to_string(),
             name: display_name(ids, vendor, model, address),
             driver,
+            boot: std::fs::read_to_string(device.join("boot_vga")).is_ok_and(|on| on.trim() == "1"),
         });
     }
 
@@ -191,7 +214,19 @@ mod tests {
             pci_address: address.to_string(),
             name: String::new(),
             driver,
+            boot: false,
         }
+    }
+
+    #[test]
+    fn a_laptops_nvidia_card_is_found() {
+        let intel = Card { boot: true, ..card("0000:00:02.0", Driver::I915) };
+        let nvidia = card("0000:01:00.0", Driver::Nvidia);
+        assert_eq!(idle_nvidia(&[intel.clone(), nvidia.clone()]), Some(&nvidia));
+        let shows = Card { boot: true, ..nvidia.clone() };
+        assert_eq!(idle_nvidia(&[card("0000:00:02.0", Driver::I915), shows]), None, "the screen is on it already");
+        assert_eq!(idle_nvidia(&[nvidia.clone()]), None, "nothing else would draw");
+        assert_eq!(idle_nvidia(&[intel, nvidia.clone(), nvidia]), None, "which one is theirs to pick");
     }
 
     #[test]

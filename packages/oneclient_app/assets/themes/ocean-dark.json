@@ -1,0 +1,22 @@
+{
+  "name": "Ocean Dark",
+  "radius_scale": 1.25,
+  "colors": {
+    "light": false,
+    "page": "#0F1B21",
+    "page_elevated": "#122028",
+    "card": "#15252E",
+    "component": "#192C37",
+    "border": "#F2F6F81A",
+    "text": "#F2F6F8",
+    "text_secondary": "#A8B5BD",
+    "accent": "#22B8F0",
+    "danger": "#FB7971",
+    "success": "#19B66F",
+    "warning": "#DC9100",
+    "info": "#00AAEC",
+    "border_control": "#F2F6F86B",
+    "on_accent": "#0B0B10",
+    "focus_ring": "#22B8F0"
+  }
+}

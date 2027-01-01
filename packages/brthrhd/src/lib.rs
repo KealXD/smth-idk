@@ -10,6 +10,7 @@ pub mod cosmetics;
 pub mod emotes;
 pub mod figure;
 pub mod game_keys;
+pub mod graphics;
 pub mod jar;
 pub mod jvm;
 pub mod launch;

@@ -1,0 +1,22 @@
+{
+  "name": "Tungsten Light",
+  "radius_scale": 0.55,
+  "colors": {
+    "light": true,
+    "page": "#DFE5F1",
+    "page_elevated": "#D7DDED",
+    "card": "#EFF2F8",
+    "component": "#F6F8FB",
+    "border": "#141A291F",
+    "text": "#141A29",
+    "text_secondary": "#434D65",
+    "accent": "#2F57A8",
+    "danger": "#971A1E",
+    "success": "#005932",
+    "warning": "#6C4500",
+    "info": "#005375",
+    "border_control": "#141A298C",
+    "on_accent": "#FFFFFF",
+    "focus_ring": "#2F57A8"
+  }
+}

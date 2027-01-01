@@ -1,0 +1,21 @@
+{
+  "name": "Ely Light",
+  "colors": {
+    "light": true,
+    "page": "#E1EFE8",
+    "page_elevated": "#D9EAE2",
+    "card": "#F0F7F4",
+    "component": "#F7FBF9",
+    "border": "#15281F1F",
+    "text": "#15281F",
+    "text_secondary": "#436554",
+    "accent": "#15803D",
+    "danger": "#971A1E",
+    "success": "#005932",
+    "warning": "#6C4500",
+    "info": "#005375",
+    "border_control": "#15281F8C",
+    "on_accent": "#FFFFFF",
+    "focus_ring": "#15803D"
+  }
+}

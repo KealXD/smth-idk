@@ -177,13 +177,33 @@ fn id_for_mode(
     }
 }
 
-/// Families with both a dark and a light variant, built-ins first, named by their dark id
+/// Families with both a dark and a light variant, the usual one first, then the other built-ins, named by their
+/// dark id
 fn style_families() -> Vec<Rc<Theme>> {
-    themes()
+    let mut families: Vec<_> = themes()
         .into_iter()
         .filter(|theme| !theme.colors.light)
         .filter(|theme| light_variant(&theme.id).is_some())
-        .collect()
+        .collect();
+    families.sort_by_key(|theme| theme.id != oneclient_core::settings::DEFAULT_THEME);
+    families
+}
+
+/// What a style card says about a built-in theme
+fn blurb(theme: &Theme) -> &'static str {
+    match theme.id.rsplit_once('-').map_or("classic", |(family, _)| family) {
+        "midnight" => t("brthrhd.theme.midnight"),
+        "daylight" => t("brthrhd.theme.daylight"),
+        "ely" => t("brthrhd.theme.ely"),
+        "nether" => t("brthrhd.theme.nether"),
+        "ocean" => t("brthrhd.theme.ocean"),
+        "minimal" => t("brthrhd.theme.minimal"),
+        "tungsten" => t("brthrhd.theme.tungsten"),
+        "platinum" => t("brthrhd.theme.platinum"),
+        "minecraft" => t("oneclient.onboarding.preferences.style.minecraft"),
+        "polyglass" => t("oneclient.onboarding.preferences.style.polyglass"),
+        _ => t("oneclient.onboarding.preferences.style.polyfrost"),
+    }
 }
 
 pub(crate) fn section(title: &str, body: impl IntoElement) -> impl IntoElement {
@@ -498,15 +518,10 @@ impl Component for StyleCard {
         // Shared by the kebab button and a right-click anywhere on the card
         let menu_at = use_state(|| None::<(f32, f32)>);
 
-        let pixel = theme.pixel_font_size.is_some_and(|step| step > 0.);
-        let blurb = if !theme.is_builtin() {
-            t("oneclient.onboarding.preferences.style.custom")
-        } else if pixel {
-            t("oneclient.onboarding.preferences.style.minecraft")
-        } else if theme.liquid_glass {
-            t("oneclient.onboarding.preferences.style.polyglass")
+        let blurb = if theme.is_builtin() {
+            blurb(theme)
         } else {
-            t("oneclient.onboarding.preferences.style.polyfrost")
+            t("oneclient.onboarding.preferences.style.custom")
         };
         let name = family_name(&theme.name);
 
@@ -603,7 +618,7 @@ impl Component for StyleCard {
                     .corner_radius(CornerRadius::new_all((outer_radius - CARD_RING).max(0.)))
                     .overflow(Overflow::Clip)
                     .background(colors::card())
-                    .child(miniature(theme, pixel, dense, self.manage))
+                    .child(miniature(theme, theme.pixel_font_size.is_some_and(|step| step > 0.), dense, self.manage))
                     .child(
                         rect()
                             .width(Size::fill())

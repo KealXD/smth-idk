@@ -1,0 +1,14 @@
+# What's new in Brthrhd --Reincarnated--
+
+The launcher shows these notes when it offers a new version. Changes that came with OneClient are in
+[docs/ONECLIENT_CHANGELOG.md](docs/ONECLIENT_CHANGELOG.md).
+
+## 1.0.0 (2027-01-01)
+
+- The first version: everything of BRTHRHD Client, rebuilt on OneClient.
+- Parties, friends, chat and shared worlds, together with everybody who still uses BRTHRHD Client.
+- Ely.by, Microsoft and offline accounts.
+- The lobby with your character, the cosmetics page with the cape editor, and the Tungsten and Platinum looks as themes.
+- V Config, emotes, cosmetics, Optimise and the extra mod sets, kept apart from OneClient's own config mod.
+- No loading screens.
+- Settings > Alternate Version starts the old BRTHRHD Client instead, if you like that one better.

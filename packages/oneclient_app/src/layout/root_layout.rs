@@ -34,6 +34,7 @@ impl Component for RootLayout {
         use_provide_home_stack();
         use_ipc_commands();
         use_provide_back_trail();
+        crate::brthrhd::look::use_window_icon();
         super::workspace_dialog::use_provide_toast_lift();
         super::workspace_dialog::use_provide_app_page();
         crate::brthrhd::social::use_provide_social();
@@ -77,6 +78,7 @@ impl Component for RootLayout {
             .child(StatusBar)
             .child(Toasts)
             .child(crate::brthrhd::social::PartyToasts)
+            .child(crate::brthrhd::graphics::SlowGraphics)
             .child(TooltipHost)
             .child(SplashCurtain)
             .child(AnimationClockDriver)

@@ -39,6 +39,23 @@ pub fn detect() -> Vec<Gpu> {
     }
 }
 
+/// The card a game gets when nobody picked one and the system would take the slower of a laptop's two
+pub fn preferred() -> Option<Gpu> {
+    cfg_select! {
+        target_os = "linux" => {
+            // in a Flatpak it only works with the NVIDIA driver for Flatpak's programs
+            if brthrhd::graphics::in_flatpak() && !linux::flatpak_has_nvidia() {
+                return None;
+            }
+            linux::idle_nvidia(&linux::detect()).map(|card| Gpu {
+                id: card.pci_address.clone(),
+                name: card.name.clone(),
+            })
+        }
+        _ => None,
+    }
+}
+
 #[allow(unused_variables)]
 pub async fn select(command: &mut tokio::process::Command, java_path: &str, id: &str) {
     #[cfg(target_os = "linux")]

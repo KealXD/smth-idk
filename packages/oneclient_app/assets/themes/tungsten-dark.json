@@ -1,0 +1,22 @@
+{
+  "name": "Tungsten Dark",
+  "radius_scale": 0.55,
+  "colors": {
+    "light": false,
+    "page": "#0A1430",
+    "page_elevated": "#0A1733",
+    "card": "#0C1939",
+    "component": "#0E1E44",
+    "border": "#F2F4F81A",
+    "text": "#F2F4F8",
+    "text_secondary": "#A8AEBD",
+    "accent": "#5B86D9",
+    "danger": "#FB7971",
+    "success": "#19B66F",
+    "warning": "#DC9100",
+    "info": "#00AAEC",
+    "border_control": "#F2F4F86B",
+    "on_accent": "#FFFFFF",
+    "focus_ring": "#5B86D9"
+  }
+}
